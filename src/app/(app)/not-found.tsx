@@ -1,0 +1,14 @@
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { uk } from '@/messages/uk';
+
+export default function AppNotFound() {
+  return (
+    <div className="flex flex-col items-start gap-4 py-12">
+      <h1 className="text-2xl leading-tight font-semibold tracking-tight lg:text-3xl">{uk.common.notFound}</h1>
+      <Button asChild variant="outline">
+        <Link href="/students">{uk.common.toStudents}</Link>
+      </Button>
+    </div>
+  );
+}

@@ -1,0 +1,20 @@
+# dependencies
+node_modules/
+
+# next.js
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# testing
+coverage/
+
+# env files
+.env
+.env*.local
+
+# vercel
+.vercel/
+
+# local working material — never committed
+specs/
