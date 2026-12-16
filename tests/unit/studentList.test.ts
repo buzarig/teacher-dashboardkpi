@@ -14,6 +14,11 @@ function row(id: string, fullName: string, groupId: string, groupName = groupId)
 const ids = (rows: readonly StudentListRow[]) => rows.map((r) => r.id);
 
 describe('filterStudents', () => {
+  it('finds the right group for identical names with different spacing', () => {
+    const students = [row('1', 'Семʼян\u00a0Іван', 'a'), row('2', 'Сем’ян Іван', 'b')];
+    expect(ids(filterStudents(students, { q: "сем'ян ів", groupId: 'a' }))).toEqual(['1']);
+  });
+
   const rows = [
     row('a', 'Сем’ян Олена', 'g1'),
     row('b', "Сем'ян Петро", 'g2'),
