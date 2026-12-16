@@ -17,9 +17,11 @@ export default async function GroupsPage() {
 
   return (
     <>
-      <PageHeader title={uk.groups.title} />
       {groups.length === 0 ? (
-        <EmptyState icon={UsersRoundIcon} text={uk.groups.empty} />
+        <>
+          <PageHeader title={uk.groups.title} />
+          <EmptyState icon={UsersRoundIcon} text={uk.groups.empty} />
+        </>
       ) : (
         <GroupsList groups={groups} groupRefs={groupRefs} />
       )}

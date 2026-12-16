@@ -46,8 +46,9 @@ function renderList() {
 }
 
 describe('GroupsList on wide screens', () => {
-  it('renders the named table region with the existing columns and no cards', () => {
+  it('renders the named table region with the existing columns and no cards', async () => {
     renderList();
+    await userEvent.click(screen.getByRole('button', { name: uk.groups.table }));
 
     const region = screen.getByRole('region', { name: uk.groups.list });
     const table = within(region).getByRole('table');
@@ -73,10 +74,12 @@ describe('GroupsList on wide screens', () => {
     expect(screen.queryByRole('list')).toBeNull();
   });
 
-  it('renders both layouts while the breakpoint is unknown', () => {
+  it('starts with cards and can switch layouts while the breakpoint is unknown', async () => {
     breakpoint.value = null;
     renderList();
 
+    expect(screen.queryByRole('table')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: uk.groups.table }));
     expect(screen.getByRole('table')).toBeTruthy();
     expect(screen.getByRole('list', { name: uk.groups.list })).toBeTruthy();
   });
@@ -103,8 +106,10 @@ describe('GroupsList on narrow screens', () => {
     expect(within(long!).getByText(LONG_NAME)).toBeTruthy();
     expect(within(long!).getByText(uk.groups.cardStudents(1, formatNumber(1)))).toBeTruthy();
 
-    // Cards are not links: there is no Group page.
-    expect(screen.queryAllByRole('link')).toHaveLength(0);
+    for (const group of GROUPS) {
+      const link = screen.getByRole('link', { name: uk.groups.openStudents(group.name) });
+      expect(link.getAttribute('href')).toBe(`/students?group=${group.id}`);
+    }
   });
 
   it('opens the rename dialog from a card with the keyboard', async () => {
@@ -114,6 +119,7 @@ describe('GroupsList on narrow screens', () => {
 
     const card = within(screen.getByRole('list', { name: uk.groups.list })).getAllByRole('listitem')[0]!;
     const rename = within(card).getByRole('button', { name: uk.groups.rename.open });
+    await user.tab();
     await user.tab();
     expect(document.activeElement).toBe(rename);
     await user.keyboard('{Enter}');
@@ -128,6 +134,7 @@ describe('GroupsList on narrow screens', () => {
 
     const card = within(screen.getByRole('list', { name: uk.groups.list })).getAllByRole('listitem')[0]!;
     const merge = within(card).getByRole('button', { name: uk.groups.merge.open });
+    await user.tab();
     await user.tab();
     await user.tab();
     expect(document.activeElement).toBe(merge);

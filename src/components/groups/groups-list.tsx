@@ -1,5 +1,10 @@
 'use client';
 
+import { useState } from 'react';
+import Link from 'next/link';
+import { ArrowUpRightIcon, LayoutGridIcon, ListIcon, UsersIcon } from 'lucide-react';
+import { PaperArt } from '@/components/paper-art';
+import { PageHeader } from '@/components/page-header';
 import { GroupMergeDialog } from '@/components/groups/group-merge-dialog';
 import { RenameGroupDialog } from '@/components/groups/rename-group-dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -18,22 +23,31 @@ type GroupsListProps = {
   groupRefs: GroupRef[];
 };
 
-/**
- * The Group list (design 7.3): the table on medium and wide screens, cards with the rename and
- * Group Merge actions on narrow ones (Requirement 26.2).
- */
 export function GroupsList({ groups, groupRefs }: GroupsListProps) {
   const breakpoint = useBreakpoint();
   const stagger = useEntranceStagger(STAGGER_RESET_KEY);
 
-  // While the breakpoint is unknown (server render, hydration) both layouts render and CSS shows one.
-  const showTable = breakpoint !== 'narrow';
-  const showCards = breakpoint === null || breakpoint === 'narrow';
+  const [grid, setGrid] = useState(true);
+  const showTable = !grid && breakpoint !== 'narrow';
+  const showCards = grid || breakpoint === null || breakpoint === 'narrow';
 
   return (
     <>
+      <PageHeader
+        title={uk.groups.title}
+        actions={breakpoint !== 'narrow' && (
+          <div className="view-switch max-sm:hidden" data-grid={grid}>
+            <button type="button" aria-pressed={grid} onClick={() => setGrid(true)}>
+              <LayoutGridIcon size={16} aria-hidden="true" />{uk.groups.grid}
+            </button>
+            <button type="button" aria-pressed={!grid} onClick={() => setGrid(false)}>
+              <ListIcon size={17} aria-hidden="true" />{uk.groups.table}
+            </button>
+          </div>
+        )}
+      />
       {showTable ? (
-        <div className="max-sm:hidden">
+        <div className="max-sm:hidden animate-enter">
           <Table label={uk.groups.list}>
             <TableHeader>
               <TableRow className="bg-muted hover:bg-muted">
@@ -50,7 +64,9 @@ export function GroupsList({ groups, groupRefs }: GroupsListProps) {
                 const ref = { id: group.id, name: group.name };
                 return (
                   <TableRow key={group.id} {...stagger.itemProps(index)}>
-                    <TableCell className="font-medium break-words whitespace-normal">{group.name}</TableCell>
+                    <TableCell className="font-medium break-words whitespace-normal">
+                      <Link className="hover:underline" href={`/students?group=${group.id}`}>{group.name}</Link>
+                    </TableCell>
                     <TableCell className="text-right tabular-nums">{formatNumber(group.studentCount)}</TableCell>
                     <TableCell className="break-words whitespace-normal text-muted-foreground">
                       {group.formerNames.join(', ')}
@@ -69,7 +85,7 @@ export function GroupsList({ groups, groupRefs }: GroupsListProps) {
         </div>
       ) : null}
       {showCards ? (
-        <div className="sm:hidden">
+        <div className={grid ? 'animate-enter' : 'sm:hidden'}>
           <GroupCards groups={groups} groupRefs={groupRefs} stagger={stagger} />
         </div>
       ) : null}
@@ -81,29 +97,34 @@ type GroupCardsProps = GroupsListProps & {
   stagger: ReturnType<typeof useEntranceStagger>;
 };
 
-/** The Group list on narrow screens. Cards are not links: there is no Group page. */
+/** Each group links to its filtered directory. The editing controls stay outside the link. */
 function GroupCards({ groups, groupRefs, stagger }: GroupCardsProps) {
   return (
-    <ul aria-label={uk.groups.list} {...stagger.containerProps} className="flex flex-col gap-3">
+    <ul aria-label={uk.groups.list} {...stagger.containerProps} className="group-grid">
       {groups.map((group, index) => {
         const ref = { id: group.id, name: group.name };
         return (
           <li
             key={group.id}
             {...stagger.itemProps(index)}
-            className="flex flex-col gap-1 rounded-lg border bg-card p-4"
+            className="group-card"
+            data-paper={index % 3}
           >
-            <p className="font-medium wrap-anywhere">{group.name}</p>
-            <p className="text-sm text-muted-foreground tabular-nums">
-              {uk.groups.cardStudents(group.studentCount, formatNumber(group.studentCount))}
-            </p>
+            <Link href={`/students?group=${group.id}`} aria-label={uk.groups.openStudents(group.name)}>
+              <PaperArt variant={index} />
+              <span className="group-name">{group.name}</span>
+              <span className="group-size">
+                <UsersIcon size={16} aria-hidden="true" />
+                {uk.groups.cardStudents(group.studentCount, formatNumber(group.studentCount))}
+              </span>
+              <ArrowUpRightIcon className="group-open" aria-hidden="true" />
+            </Link>
             {group.formerNames.length > 0 ? (
-              <p className="text-sm text-muted-foreground wrap-anywhere">
+              <p className="px-5 pt-3 text-sm wrap-anywhere text-muted-foreground">
                 {uk.groups.cardFormerNames(group.formerNames.join(', '))}
               </p>
             ) : null}
-            {/* The dialogs render their own trigger buttons; both stretch to equal widths. */}
-            <div className="mt-2 grid grid-cols-2 gap-2 [&>button]:w-full">
+            <div className="group-actions">
               <RenameGroupDialog group={ref} groups={groupRefs} />
               <GroupMergeDialog source={ref} groups={groupRefs} />
             </div>
