@@ -16,6 +16,8 @@ const PAIRS: ReadonlyArray<readonly [string, string, number]> = [
   ['foreground', 'popover', 4.5],
   ['foreground', 'muted', 4.5],
   ['accent-foreground', 'accent', 4.5],
+  ['primary', 'accent', 4.5],
+  ['sidebar-accent-foreground', 'sidebar-accent', 4.5],
   ['secondary-foreground', 'secondary', 4.5],
   ['foreground', 'sidebar', 4.5],
   ['foreground', 'sidebar-accent', 4.5],

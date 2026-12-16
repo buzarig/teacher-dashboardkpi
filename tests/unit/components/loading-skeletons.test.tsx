@@ -25,12 +25,21 @@ const LOADING: [string, ComponentType][] = [
   ['Unmatched', UnmatchedLoading],
 ];
 
-describe.each([
-  ['Students', StudentsLoading],
-  ['Groups', GroupsLoading],
-])('%s loading state', (_, Loading) => {
+describe('Groups loading state', () => {
+  it('reserves the default responsive card grid', () => {
+    const { container } = render(<GroupsLoading />);
+    expect(container.querySelectorAll('.group-grid > [data-slot="skeleton"]')).toHaveLength(3);
+  });
+});
+
+describe('Students loading state', () => {
+  it('reserves space for all three summary figures', () => {
+    const { container } = render(<StudentsLoading />);
+    expect(container.querySelectorAll('.metrics > [data-slot="skeleton"]')).toHaveLength(3);
+  });
+
   it('renders a table skeleton from sm and card skeletons below it', () => {
-    const { container } = render(<Loading />);
+    const { container } = render(<StudentsLoading />);
     const table = container.querySelectorAll('.max-sm\\:hidden');
     const cards = container.querySelectorAll('.sm\\:hidden');
     expect([...table].some((el) => el.querySelectorAll('[data-slot="skeleton"]').length > 1)).toBe(true);
@@ -57,7 +66,8 @@ describe.each(LOADING)('%s loading state', (_, Loading) => {
 
   it('uses the title heights of the type scale', () => {
     const { container } = render(<Loading />);
-    const title = container.querySelector('[data-slot="skeleton"].h-8.lg\\:h-9');
+    const height = Loading === GroupsLoading || Loading === StudentsLoading ? 'lg\\:h-11' : 'lg\\:h-9';
+    const title = container.querySelector(`[data-slot="skeleton"].h-8.${height}`);
     expect(title).not.toBeNull();
   });
 });

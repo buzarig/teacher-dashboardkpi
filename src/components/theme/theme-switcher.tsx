@@ -25,11 +25,21 @@ const segmentClass =
 export function ThemeSwitcher({ orientation }: { orientation: 'horizontal' | 'vertical' }) {
   const { choice, setChoice } = useTheme();
 
+  function changeTheme(value: string) {
+    const next = parseThemeChoice(value);
+    if (typeof document.startViewTransition !== 'function' ||
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setChoice(next);
+      return;
+    }
+    document.startViewTransition(() => setChoice(next));
+  }
+
   return (
     <RadioGroupPrimitive.Root
       aria-label={uk.theme.label}
       value={choice}
-      onValueChange={(value) => setChoice(parseThemeChoice(value))}
+      onValueChange={changeTheme}
       className={cn(
         'rounded-md bg-muted p-0.5',
         orientation === 'horizontal' ? 'grid grid-cols-3 gap-0.5' : 'flex w-fit flex-col gap-0.5',

@@ -55,10 +55,10 @@ export function NavLink({
       aria-current={active ? 'page' : undefined}
       onClick={onNavigate}
       className={cn(
-        'relative flex min-h-9 items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+        'relative flex min-h-12 items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         rail && 'sm:max-lg:size-11 sm:max-lg:justify-center sm:max-lg:p-0',
         variant === 'sheet' && 'min-h-11',
-        active && 'font-semibold',
+        active && 'font-semibold text-sidebar-accent-foreground',
       )}
     >
       {active ? (
@@ -69,7 +69,7 @@ export function NavLink({
           aria-hidden="true"
           className="absolute inset-0 rounded-md bg-sidebar-accent"
         >
-          <span className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-sidebar-primary" />
+          <span className="absolute inset-y-3 left-0 w-[3px] rounded-full bg-sidebar-primary" />
         </m.span>
       ) : null}
       <Icon aria-hidden="true" className="relative z-10 size-5 shrink-0" />

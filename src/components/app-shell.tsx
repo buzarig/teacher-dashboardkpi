@@ -7,7 +7,8 @@ import {
   LogOutIcon,
   MenuIcon,
   UsersIcon,
-  UsersRoundIcon,
+  LayersIcon,
+  BookOpenIcon,
 } from 'lucide-react';
 import { LayoutGroup } from 'motion/react';
 import { usePathname } from 'next/navigation';
@@ -40,12 +41,6 @@ type NavigationProps = Omit<AppShellProps, 'children' | 'lastSuccessAt'> & {
   onNavigate?: (href: string) => void;
 };
 
-/** Decorative mark that replaces the title in the icon rail; the title stays as hidden text. */
-const MONOGRAM = uk.app.title
-  .split(' ')
-  .map((word) => word.charAt(0).toUpperCase())
-  .join('');
-
 function Navigation({ unmatchedCount, hasFormErrors, variant, tooltips = false, onNavigate }: NavigationProps) {
   const itemProps = (href: string) => ({
     href,
@@ -55,13 +50,14 @@ function Navigation({ unmatchedCount, hasFormErrors, variant, tooltips = false, 
   });
 
   return (
-    <nav aria-label={uk.nav.main} className="flex-1 overflow-y-auto px-2 py-2">
+    <nav aria-label={uk.nav.main} className="flex-1 overflow-y-auto px-3 py-2 sm:max-lg:px-2">
+      <p className="mb-3 px-3 text-[11px] font-semibold tracking-widest text-muted-foreground uppercase sm:max-lg:hidden">{uk.nav.menu}</p>
       <ul className={cn('flex flex-col gap-1', variant === 'aside' && 'sm:max-lg:items-center')}>
         <li>
           <NavLink {...itemProps('/students')} icon={UsersIcon} label={uk.nav.students} />
         </li>
         <li>
-          <NavLink {...itemProps('/groups')} icon={UsersRoundIcon} label={uk.nav.groups} />
+          <NavLink {...itemProps('/groups')} icon={LayersIcon} label={uk.nav.groups} />
         </li>
         <li>
           <NavLink {...itemProps('/forms')} icon={FileTextIcon} label={uk.nav.forms}>
@@ -97,7 +93,7 @@ function Navigation({ unmatchedCount, hasFormErrors, variant, tooltips = false, 
 /** Footer of the wide sidebar and the narrow menu. */
 function ShellFooter({ lastSuccessAt, className }: { lastSuccessAt: Date | null; className?: string }) {
   return (
-    <div className={cn('flex flex-col gap-3 border-t border-sidebar-border px-4 py-4', className)}>
+    <div className={cn('flex flex-col gap-5 px-4 py-5', className)}>
       <SyncHealth lastSuccessAt={lastSuccessAt} variant="full" />
       <ThemeSwitcher orientation="horizontal" />
       <form action={logout}>
@@ -177,15 +173,15 @@ export function AppShell({ lastSuccessAt, unmatchedCount, hasFormErrors, childre
 
   return (
     <MotionProvider>
-      <div className="min-h-svh sm:pl-16 lg:pl-60">
-        <aside className="fixed inset-y-0 left-0 hidden flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground sm:flex sm:w-16 sm:max-lg:overflow-y-auto lg:w-60">
-          <span
-            aria-hidden="true"
-            className="mx-auto mt-3 mb-1 hidden size-10 shrink-0 items-center justify-center rounded-md border border-sidebar-border bg-sidebar-accent text-sm font-semibold sm:max-lg:flex"
-          >
-            {MONOGRAM}
-          </span>
-          <p className="px-5 pt-5 pb-3 text-base font-semibold sm:max-lg:sr-only">{uk.app.title}</p>
+      <div className="min-h-svh sm:pl-16 lg:pl-64">
+        <aside className="fixed inset-y-0 left-0 hidden flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground sm:flex sm:w-16 sm:max-lg:overflow-y-auto lg:w-64">
+          <div className="mx-auto mt-5 mb-3 hidden sm:max-lg:block">
+            <span className="brand"><BookOpenIcon aria-hidden="true" /></span>
+          </div>
+          <p className="flex items-center gap-3 px-6 py-8 text-lg leading-tight font-bold tracking-tight text-foreground sm:max-lg:sr-only">
+            <span className="brand"><BookOpenIcon aria-hidden="true" /></span>
+            {uk.app.title}
+          </p>
           <LayoutGroup id="nav-aside">
             <Navigation
               unmatchedCount={unmatchedCount}
@@ -200,7 +196,7 @@ export function AppShell({ lastSuccessAt, unmatchedCount, hasFormErrors, childre
           {breakpoint === null || breakpoint === 'medium' ? <RailFooter lastSuccessAt={lastSuccessAt} /> : null}
         </aside>
 
-        <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b bg-background px-2 sm:hidden">
+        <header className="mobile-head sticky top-0 z-40 flex h-14 items-center gap-2 border-b bg-background px-2 sm:hidden">
           <Sheet open={menuOpen} onOpenChange={handleMenuOpenChange} returnFocus={!closedByNavigation}>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -234,7 +230,7 @@ export function AppShell({ lastSuccessAt, unmatchedCount, hasFormErrors, childre
               <ShellFooter lastSuccessAt={lastSuccessAt} />
             </SheetContent>
           </Sheet>
-          <p className="text-base font-semibold">{uk.app.title}</p>
+          <p className="flex items-center gap-2 text-base font-semibold"><span className="brand"><BookOpenIcon aria-hidden="true" /></span>{uk.app.title}</p>
         </header>
 
         <main

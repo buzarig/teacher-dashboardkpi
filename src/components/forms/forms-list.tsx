@@ -30,7 +30,7 @@ function FormRow({ form, failed, staggerProps, onDisconnect }: FormRowProps) {
   return (
     <li
       {...staggerProps}
-      className="flex flex-col gap-3 rounded-lg border px-4 py-3 sm:flex-row sm:items-start sm:justify-between"
+      className="panel flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
     >
       <div className="flex min-w-0 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

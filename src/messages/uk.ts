@@ -9,6 +9,7 @@ export const uk = {
     forms: 'Форми',
     unmatched: 'Нерозпізнані подання',
     logout: 'Вийти',
+    menu: 'Навігація',
     main: 'Головна навігація',
     openMenu: 'Відкрити меню',
     formErrors: 'Є форми з помилками синхронізації',
@@ -180,6 +181,8 @@ export const uk = {
   },
   students: {
     title: 'Студенти',
+    total: 'Студентів',
+    groups: 'Груп',
     export: 'Експорт .xlsx',
     searchLabel: 'Пошук за ПІБ',
     searchPlaceholder: 'Прізвище або ім’я',
@@ -255,6 +258,9 @@ export const uk = {
   },
   groups: {
     title: 'Групи',
+    grid: 'Картки',
+    table: 'Таблиця',
+    openStudents: (name: string) => `Студенти групи ${name}`,
     list: 'Групи та кількість студентів',
     columns: {
       name: 'Група',

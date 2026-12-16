@@ -39,7 +39,7 @@ export function ConnectForm() {
   const message = errorMessage(state);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="panel flex flex-col gap-4">
       <form action={formAction} className="flex flex-col gap-2">
         <Label htmlFor="form-link">{uk.forms.connect.label}</Label>
         <div className="flex flex-col gap-2 sm:flex-row">

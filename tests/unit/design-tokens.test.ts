@@ -3,11 +3,11 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 // The color tokens of the design specification must exist in the light and the dark theme,
-// stay neutral except for the status colors, and keep the primary near-black / near-white.
+// use cool surfaces, and keep cobalt navigation and primary actions consistent.
 
 const CSS = readFileSync(fileURLToPath(new URL('../../src/app/globals.css', import.meta.url)), 'utf8');
 
-const NEUTRAL_TOKENS = [
+const UI_TOKENS = [
   'background',
   'foreground',
   'card',
@@ -45,7 +45,7 @@ const STATUS_TOKENS = [
   'success-subtle',
 ];
 
-const TOKENS = [...NEUTRAL_TOKENS, ...STATUS_TOKENS];
+const TOKENS = [...UI_TOKENS, ...STATUS_TOKENS];
 
 function stripComments(css: string): string {
   return css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -123,24 +123,15 @@ describe('design tokens in globals.css', () => {
   });
 
   it.each(['light', 'dark'] as const)(
-    'every neutral %s token has a chroma of at most 0.005',
+    'keeps %s surfaces low-chroma and matches sidebar colors to the main theme',
     (theme) => {
       const tokens = theme === 'light' ? light : dark;
-      for (const token of NEUTRAL_TOKENS) {
-        expect(parseOklch(tokens.get(token) ?? '').c, `--${token}`).toBeLessThanOrEqual(0.005);
+      for (const name of ['background', 'card', 'popover', 'muted', 'sidebar']) {
+        expect(parseOklch(tokens.get(name) ?? '').c).toBeLessThanOrEqual(0.05);
       }
-    },
-  );
-
-  it.each(['light', 'dark'] as const)(
-    'only the status tokens are colored in the %s theme',
-    (theme) => {
-      const tokens = theme === 'light' ? light : dark;
-      const colored = [...tokens]
-        .filter(([name]) => name !== 'radius')
-        .filter(([, value]) => parseOklch(value).c > 0.005)
-        .map(([name]) => name);
-      for (const name of colored) expect(STATUS_TOKENS).toContain(name);
+      for (const name of ['accent', 'primary', 'ring', 'border']) {
+        expect(tokens.get('sidebar-' + name)).toBe(tokens.get(name));
+      }
     },
   );
 
@@ -148,8 +139,14 @@ describe('design tokens in globals.css', () => {
     expect(css).not.toMatch(/--(?:color-)?chart-/);
   });
 
-  it('keeps the primary near-black in the light theme and near-white in the dark theme', () => {
-    expect(parseOklch(light.get('primary') ?? '').l).toBeLessThanOrEqual(0.25);
-    expect(parseOklch(dark.get('primary') ?? '').l).toBeGreaterThanOrEqual(0.9);
+  it('uses a cobalt primary that brightens in dark mode', () => {
+    const day = parseOklch(light.get('primary') ?? '');
+    const night = parseOklch(dark.get('primary') ?? '');
+    for (const color of [day, night]) {
+      expect(color.h).toBeGreaterThanOrEqual(255);
+      expect(color.h).toBeLessThanOrEqual(270);
+      expect(color.c).toBeGreaterThan(0.1);
+    }
+    expect(night.l - day.l).toBeGreaterThan(0.25);
   });
 });
