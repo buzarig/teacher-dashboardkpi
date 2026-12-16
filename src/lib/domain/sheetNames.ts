@@ -3,10 +3,10 @@ import { uk } from '@/messages/uk';
 
 const MAX_LENGTH = 31;
 const FORBIDDEN = /[[\]:*?/\\]/g;
-const EDGE_APOSTROPHES = /^'+|'+$/g;
+const EDGE_APOSTROPHES = /^['\s]+|['\s]+$/gu;
 
 export function sanitizeSheetName(raw: string): string {
-  const name = collapseWhitespace(raw.replace(FORBIDDEN, '-')).replace(EDGE_APOSTROPHES, '').trim();
+  const name = collapseWhitespace(raw.replace(FORBIDDEN, '-')).replace(EDGE_APOSTROPHES, '');
   return name === '' ? uk.export.sheetFallback : name;
 }
 

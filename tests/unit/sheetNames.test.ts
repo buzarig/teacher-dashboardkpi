@@ -3,6 +3,11 @@ import { makeSheetName, sanitizeSheetName } from '@/lib/domain/sheetNames';
 import { uk } from '@/messages/uk';
 
 describe('sanitizeSheetName', () => {
+  it('cleans alternating quotes and spaces only at the edges', () => {
+    expect(sanitizeSheetName("' 'П'ятниця' '")).toBe("П'ятниця");
+    expect(sanitizeSheetName("' ' '")).toBe(uk.export.sheetFallback);
+  });
+
   it.each(['[', ']', ':', '*', '?', '/', '\\'])('replaces the forbidden character %s with "-"', (ch) => {
     expect(sanitizeSheetName(`ІТ${ch}21`)).toBe('ІТ-21');
   });
