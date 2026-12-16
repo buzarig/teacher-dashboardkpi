@@ -10,10 +10,6 @@ import StudentsLoading from '@/app/(app)/students/loading';
 import UnmatchedLoading from '@/app/(app)/unmatched/loading';
 import { uk } from '@/messages/uk';
 
-// Each loading state reserves the boxes of its loaded page at every breakpoint, so replacing the
-// skeleton causes no layout shift (Requirements 23.7, 24.7). jsdom has no media queries, so the
-// classes of both layouts are asserted.
-
 afterEach(cleanup);
 
 const LOADING: [string, ComponentType][] = [
@@ -58,7 +54,6 @@ describe.each(LOADING)('%s loading state', (_, Loading) => {
     expect(labels[0]?.textContent).toBe(uk.common.loading);
     expect(root.textContent).toBe(uk.common.loading);
 
-    // Every leaf element is a skeleton, apart from the loading label.
     const leaves = [...root.querySelectorAll('*')].filter((el) => el.children.length === 0 && !el.classList.contains('sr-only'));
     expect(leaves.length).toBeGreaterThan(0);
     for (const leaf of leaves) expect(leaf.getAttribute('data-slot')).toBe('skeleton');

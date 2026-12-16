@@ -2,7 +2,7 @@ import { FileTextIcon } from 'lucide-react';
 import { ConnectForm } from '@/components/forms/connect-form';
 import { FormsList } from '@/components/forms/forms-list';
 import { SyncSetupPanel } from '@/components/forms/sync-setup-panel';
-import { PageHeader } from '@/components/page-header';
+import { PageHeader } from '@/components/page-layout';
 import { requireSession } from '@/lib/auth/dal';
 import { getSyncSetupStatus, listForms } from '@/lib/services/forms';
 import { uk } from '@/messages/uk';
@@ -21,7 +21,6 @@ function EmptyForms() {
   );
 }
 
-/** The Forms screen (design 10.3 `/forms`, 12.8): connect, the list, disconnect and Sync setup. */
 export default async function FormsPage() {
   await requireSession();
   const [forms, syncSetup] = await Promise.all([listForms(), getSyncSetupStatus()]);

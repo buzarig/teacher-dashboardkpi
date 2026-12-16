@@ -21,10 +21,6 @@ export type LoginState = { ok: false; code: LoginErrorCode; minutes?: number } |
 
 const passwordSchema = z.string().catch('');
 
-/**
- * Login flow (design 9.2). The lockout is checked before the password, so the correct
- * password is refused too while the IP is blocked. On success it redirects to the Student list.
- */
 export async function login(_prev: LoginState, formData: FormData): Promise<LoginState> {
   try {
     const hash = ipHash(clientIp(await headers()));
@@ -50,15 +46,12 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
     log('login.error', { code: 'generic' });
     return { ok: false, code: 'generic' };
   }
-  // Outside the try block: redirect() works by throwing.
   redirect('/students');
 }
 
-/** Deletes the stored session and the cookie, then goes to the login page (Requirement 1.9). */
 export async function logout(): Promise<void> {
   const cookieStore = await cookies();
   await deleteSession(cookieStore.get(SESSION_COOKIE_NAME)?.value);
-  // The same attributes as when it was set, so the browser accepts the deletion of a __Host- cookie.
   const { httpOnly, secure, sameSite, path } = sessionCookieOptions();
   cookieStore.delete({ name: SESSION_COOKIE_NAME, httpOnly, secure, sameSite, path });
   redirect('/login');

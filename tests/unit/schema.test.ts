@@ -2,13 +2,10 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// The generated initial migration must carry the constraints the data model relies on.
-
 const DRIZZLE_DIR = fileURLToPath(new URL('../../drizzle/', import.meta.url));
 const MIGRATION_FILE = readdirSync(DRIZZLE_DIR).find((name) => /^0000_.*\.sql$/.test(name));
 const SQL = MIGRATION_FILE ? readFileSync(DRIZZLE_DIR + MIGRATION_FILE, 'utf8') : '';
 
-/** The column list of one CREATE TABLE statement. */
 function tableBody(table: string): string {
   const match = new RegExp(`CREATE TABLE "${table}" \\(([\\s\\S]*?)\\n\\);`).exec(SQL);
   if (!match) throw new Error(`CREATE TABLE "${table}" not found`);
@@ -64,21 +61,16 @@ describe('initial migration', () => {
   });
 });
 
-// The patronymic migration adds two nullable columns, backfills the base full name and widens the
-// name-mode check for the optional patronymic question (split mode only).
-
 const PATRONYMIC_FILE = '0001_patronymic.sql';
 const PATRONYMIC_PATH = DRIZZLE_DIR + PATRONYMIC_FILE;
 const PATRONYMIC_SQL = existsSync(PATRONYMIC_PATH) ? readFileSync(PATRONYMIC_PATH, 'utf8') : '';
 
-/** The CHECK expression of the re-added forms_name_mode_columns constraint, whitespace collapsed. */
 function nameModeCheck(): string {
   const match = /ADD CONSTRAINT "forms_name_mode_columns" CHECK \(([\s\S]*)\);/.exec(PATRONYMIC_SQL);
   if (!match) throw new Error('re-added forms_name_mode_columns not found');
   return match[1].replace(/\s+/g, ' ');
 }
 
-/** One branch of the check: the text from its name_mode comparison up to the next branch. */
 function modeBranch(mode: 'single' | 'split'): string {
   const check = nameModeCheck();
   const start = check.indexOf(`"forms"."name_mode" = '${mode}'`);

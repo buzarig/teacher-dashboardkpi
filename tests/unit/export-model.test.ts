@@ -47,7 +47,6 @@ function sub(
   };
 }
 
-/** Ordered by submittedAt, as the export query returns it. */
 function ordered(subs: ExportSubmission[]): ExportSubmission[] {
   return [...subs].sort((a, b) => a.submittedAt.getTime() - b.submittedAt.getTime());
 }
@@ -74,8 +73,6 @@ describe('buildWorkbookModel', () => {
   });
 
   it('gives no sheet to a Group without rows', () => {
-    // A Group can exist with Students that have no Submission (kept for a Teacher Note); such a
-    // Group never reaches the input, so it never gets a sheet.
     const model = buildWorkbookModel([
       sub(formA, 'Бондар Іван', groups.it21, '2026-11-02T10:00:00Z', { Оцінка: '4' }),
     ]);
@@ -119,7 +116,6 @@ describe('buildWorkbookModel', () => {
   it('orders columns by first appearance over all Submissions, keeping a removed question', () => {
     const model = buildWorkbookModel(
       ordered([
-        // The old question «Старе питання» was later removed from the Form.
         sub(formA, 'Бондар Іван', groups.it21, '2026-11-01T10:00:00Z', { Оцінка: '3', 'Старе питання': 'так' }),
         sub(formA, 'Бондар Іван', groups.it21, '2026-11-04T10:00:00Z', { Оцінка: '5', Коментар: 'добре' }),
         sub(formA, 'Ковальчук Ольга', groups.it21, '2026-11-02T10:00:00Z', { Відгук: 'ок', Оцінка: '4' }),

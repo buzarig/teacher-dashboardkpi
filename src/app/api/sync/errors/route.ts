@@ -7,7 +7,6 @@ import { ErrorReportZ, zodIssuePaths } from '@/lib/sync/syncContract';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** Stores an error the Sync script reports for one Connected Form. */
 export async function POST(req: Request): Promise<Response> {
   const started = Date.now();
   let formId: string | undefined;
@@ -16,7 +15,6 @@ export async function POST(req: Request): Promise<Response> {
     return res;
   };
 
-  // The secret is checked before anything touches the database.
   if (!isSyncAuthorized(req)) return done(unauthorized());
 
   try {

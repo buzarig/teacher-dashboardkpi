@@ -14,10 +14,8 @@ const CONFIG = {
   groupQuestion: 'Група',
 } as const;
 
-// cookies() is unavailable outside a Next request, so the session check is mocked.
 vi.mock('@/lib/auth/dal', () => ({ requireSession: vi.fn(async () => ({ id: 'test-session' })) }));
 
-// revalidatePath() needs a Next request context as well.
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
 const answers = (...titles: string[]): Answer[] => titles.map((q) => ({ q, a: 'x' }));
@@ -43,17 +41,14 @@ describe('getFormSettings', () => {
       form: { id: form.id, googleFormId: form.googleFormId, editorUrl: form.editorUrl, title: 'Лабораторна робота 3', connected: true },
       config: CONFIG,
       currentQuestions: ['ПІБ', 'Номер'],
-      // «Група» is configured but no longer in the Form.
       warnings: ['questionGone'],
       submissionCount: 2,
-      // Both were stored Unmatched before the fields were set.
       unmatchedFieldsUnsetCount: 2,
     });
   });
 
   it('orders options: current questions in Form order, then removed titles in first-appearance order', async () => {
     const form = await insertForm({ currentQuestions: ['Група', 'ПІБ', 'Коментар'] });
-    // Inserted out of time order: first appearance follows submittedAt, then the Answer order.
     await insertSubmission({
       formId: form.id,
       submittedAt: new Date('2026-11-20T10:00:00Z'),
@@ -64,7 +59,7 @@ describe('getFormSettings', () => {
       submittedAt: new Date('2026-11-10T10:00:00Z'),
       answers: answers('Прізвище', 'ПІБ', 'Перше питання'),
     });
-    await insertSubmission({ answers: answers('Інша форма') }); // another Form
+    await insertSubmission({ answers: answers('Інша форма') });
 
     const settings = await getFormSettings(form.id);
 
@@ -86,11 +81,9 @@ describe('getFormSettings', () => {
     await insertSubmission({ formId: form.id, answers: answers('ПІБ'), unmatchedReason: 'identity_answer_empty' });
     await insertSubmission({ formId: form.id, answers: answers('ПІБ', 'Група'), studentId: (await insertStudent()).id });
 
-    // The Group field is unset: a re-match could not match them yet.
     expect((await getFormSettings(form.id))?.unmatchedFieldsUnsetCount).toBe(0);
     expect((await getFormSettings(form.id))?.warnings).toEqual(['groupMissing']);
 
-    // Auto-detection later fills the Group field, as a Sync would.
     await db.update(forms).set({ groupQuestion: 'Група' }).where(eq(forms.id, form.id));
 
     const settings = await getFormSettings(form.id);
@@ -173,7 +166,6 @@ describe('getFormSettings: unused patronymic question', () => {
       nameFieldManual: true,
       groupFieldManual: true,
     });
-    // As the migration left a Form connected before the patronymic existed: the column is unset.
     const migrated = await insertForm({
       currentQuestions: ['Прізвище', "Ім'я", 'Група', 'По-батькові'],
       nameMode: 'split',

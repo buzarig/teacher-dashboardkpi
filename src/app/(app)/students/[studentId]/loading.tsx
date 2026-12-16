@@ -4,7 +4,6 @@ import { uk } from '@/messages/uk';
 const SECTIONS = 2;
 const ANSWERS = 4;
 
-/** Loading state of the Dossier: a skeleton header, the Teacher Note and two section cards (design 7.3). */
 export default function DossierLoading() {
   return (
     <div aria-busy="true" className="flex flex-col gap-8">
@@ -22,7 +21,6 @@ export default function DossierLoading() {
       <div className="flex flex-col gap-2">
         <Skeleton className="h-6 w-48" />
         <Skeleton className="h-24 w-full max-w-[75ch]" />
-        {/* The top margin stands for the empty error line between the field and the button. */}
         <Skeleton className="mt-2 h-9 w-24 max-sm:h-11 max-sm:w-full" />
       </div>
       <div className="flex flex-col gap-6">

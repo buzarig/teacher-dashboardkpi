@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,24 @@ export function EmptyState({ icon: Icon, text, link }: EmptyStateProps) {
         <Button asChild variant="outline">
           <Link href={link.href}>{link.label}</Link>
         </Button>
+      ) : null}
+    </div>
+  );
+}
+
+type PageHeaderProps = {
+  title: ReactNode;
+  actions?: ReactNode;
+};
+
+export function PageHeader({ title, actions }: PageHeaderProps) {
+  return (
+    <div className="section-heading mb-6 flex flex-wrap items-center justify-between gap-4">
+      <h1 className="text-2xl leading-tight font-semibold tracking-tight wrap-anywhere lg:text-3xl">
+        {title}
+      </h1>
+      {actions ? (
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:*:w-full">{actions}</div>
       ) : null}
     </div>
   );

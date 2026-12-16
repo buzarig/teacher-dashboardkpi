@@ -1,8 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { db } from '@/lib/db/client';
+import { db, withIdentityLock } from '@/lib/db/client';
 import { submissions, teacherNotes } from '@/lib/db/schema';
-import { withIdentityLock } from '@/lib/db/tx';
 import { rematchForm } from '@/lib/services/matching';
 import { saveTeacherNote } from '@/lib/services/notes';
 import { getDossier } from '@/lib/services/queries';
@@ -105,7 +104,6 @@ describe('saveTeacherNote', () => {
     expect(await saveTeacherNote(studentId!, 'Сильна робота')).toEqual({ ok: true });
     const before = await noteRows();
 
-    // An edited Submission and a new one for the same Student.
     const second = await ingestBatch(
       batch([
         { responseId: 'r-1', submittedAt: '2026-11-21T10:00:00.000Z', name: 'Іваненко Олена', work: 'v2' },

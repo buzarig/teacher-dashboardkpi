@@ -32,11 +32,9 @@ const mergeInput = z.object({ sourceGroupId: z.uuid(), targetGroupId: z.uuid() }
 function revalidate(): void {
   revalidatePath('/groups');
   revalidatePath('/students');
-  // Group names appear on every page below the layout, e.g. in Dossiers (Requirement 11.4).
   revalidatePath('/', 'layout');
 }
 
-/** Renames a Group; a name of another Group is refused with that Group, for a Group Merge instead (Requirement 11.4–11.5). */
 export async function renameGroupAction(groupId: string, newName: string): Promise<RenameGroupActionResult> {
   await requireSession();
   const input = renameInput.safeParse({ groupId, newName });
@@ -53,7 +51,6 @@ export async function renameGroupAction(groupId: string, newName: string): Promi
   }
 }
 
-/** The numbers for the Group Merge confirmation: both Groups, Students moved and merged automatically (Requirement 11.8). */
 export async function previewGroupMergeAction(
   sourceGroupId: string,
   targetGroupId: string,
@@ -71,7 +68,6 @@ export async function previewGroupMergeAction(
   }
 }
 
-/** Merges the source Group into the target Group after the Teacher confirmed (Requirement 11.6–11.7). */
 export async function mergeGroupsAction(sourceGroupId: string, targetGroupId: string): Promise<MergeGroupsActionResult> {
   await requireSession();
   const input = mergeInput.safeParse({ sourceGroupId, targetGroupId });

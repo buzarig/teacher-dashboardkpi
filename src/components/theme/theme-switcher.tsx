@@ -17,11 +17,6 @@ const OPTIONS: { value: ThemeChoice; icon: LucideIcon; label: string }[] = [
 const segmentClass =
   'flex items-center justify-center rounded-md border border-transparent outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring data-[state=checked]:border-input data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=unchecked]:text-muted-foreground data-[state=unchecked]:hover:bg-accent';
 
-/**
- * Light / Dark / System choice as a single-choice group (design 5.4, Requirement 22.1, 22.10).
- * Horizontal: segmented control with icon above label. Vertical: icon segments for the rail,
- * the label visually hidden and shown in a tooltip.
- */
 export function ThemeSwitcher({ orientation }: { orientation: 'horizontal' | 'vertical' }) {
   const { choice, setChoice } = useTheme();
 

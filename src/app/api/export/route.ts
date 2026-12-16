@@ -10,10 +10,6 @@ export const dynamic = 'force-dynamic';
 
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-/**
- * The whole export as one .xlsx file for all Groups (Requirement 16.1). Query parameters are
- * ignored, so Student-list filters never narrow it.
- */
 export async function GET(): Promise<Response> {
   const session = await requireSessionOr401();
   if (session instanceof Response) return session;
@@ -31,7 +27,6 @@ export async function GET(): Promise<Response> {
       },
     });
   } catch {
-    // Logged without payload or error message (design 16).
     log('export.error', { code: 'internal' });
     return jsonNoStore({ error: 'internal' }, 500);
   }

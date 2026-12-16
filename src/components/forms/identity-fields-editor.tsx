@@ -27,7 +27,6 @@ function errorText(code: ErrorCode): string {
   return code === 'generic' ? uk.errors.generic : uk.identity.errors[code];
 }
 
-/** Dictionary messages of the client-side validation (Requirement 7.9, design 6.2). */
 function validationErrors(config: IdentityConfig): string[] {
   const parsed = IdentityConfigZ.safeParse(config);
   if (parsed.success) return [];
@@ -35,12 +34,10 @@ function validationErrors(config: IdentityConfig): string[] {
   return [...keys].map((key) => uk.identity.errors[key.slice('identity.errors.'.length) as IdentityFieldsErrorCode]);
 }
 
-/** Select value of the "not set" option; the questions use their index, so any title is safe. */
 const UNSET = 'unset';
 
 type QuestionSelectProps = {
   label: string;
-  /** Adds the muted "optional" suffix inside the label, so it is part of the accessible name. */
   optional?: boolean;
   value: string | null;
   options: readonly string[];
@@ -62,7 +59,6 @@ function QuestionSelect({
 }: QuestionSelectProps) {
   const id = useId();
   const index = value === null ? -1 : options.indexOf(value);
-  // A stored title that is no longer among the options is still shown, and kept unless changed.
   const selectValue = value === null ? UNSET : index >= 0 ? String(index) : '';
 
   return (
@@ -106,21 +102,13 @@ type Dialog = { kind: 'save' | 'reset'; count: number };
 
 type IdentityFieldsEditorProps = {
   formId: string;
-  /** The stored Identity Fields; a missing patronymic question reads as unset. */
   config: IdentityConfig;
-  /** Question titles to choose from, without the "not set" option (design 6.2). */
   options: readonly string[];
 };
 
-/**
- * The Identity Fields editor (design 6.2): name mode, the name questions (in split mode with the
- * optional patronymic), the Group question, client validation, and a confirmed save or reset
- * that re-matches every Submission of the Form.
- */
 export function IdentityFieldsEditor({ formId, config: initial, options }: IdentityFieldsEditorProps) {
   const [config, setConfig] = useState<IdentityConfig>(initial);
   const [serverError, setServerError] = useState<ErrorCode | null>(null);
-  // The last confirmation stays set while the dialog closes, so its text does not change.
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [open, setOpen] = useState(false);
   const [counting, setCounting] = useState<Dialog['kind'] | null>(null);
@@ -307,14 +295,9 @@ export function IdentityFieldsEditor({ formId, config: initial, options }: Ident
 
 type RematchBannerProps = {
   formId: string;
-  /** Unmatched Submissions with reason `identity_fields_unset` while all fields are now set. */
   unmatchedCount: number;
 };
 
-/**
- * The banner of design 6.1 I3: Identity Fields were detected after Submissions became Unmatched.
- * The re-match runs only after the Teacher confirms it (Requirement 10.6).
- */
 export function RematchBanner({ formId, unmatchedCount }: RematchBannerProps) {
   const [count, setCount] = useState<number | null>(null);
   const [open, setOpen] = useState(false);

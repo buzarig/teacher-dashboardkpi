@@ -41,7 +41,6 @@ describe('getDossier', () => {
   it('chooses the latest Submission by submitted_at, not received_at, and orders the history newest first', async () => {
     const student = await insertStudent();
     const form = await insertForm({ title: 'Лабораторна робота 3' });
-    // Received in the opposite order of submission.
     const newest = await insertSubmission({
       formId: form.id,
       studentId: student.id,
@@ -74,7 +73,6 @@ describe('getDossier', () => {
       submittedAt: at('2026-11-26T16:12:00.000Z'),
       answers: [{ q: 'Посилання', a: 'https://example.com/3' }],
     });
-    // Each Submission keeps exactly its own questions, in the order received.
     expect(section.submissions[1].answers).toEqual([
       { q: 'Посилання', a: 'https://example.com/2' },
       { q: 'Нове питання', a: ['A', 'B'] },
@@ -111,7 +109,6 @@ describe('getDossier', () => {
     const onlyForm = await insertForm();
     const own = await insertSubmission({ formId: form.id, studentId: student.id, submittedAt: at('2026-11-01T00:00:00Z') });
     await insertSubmission({ formId: form.id, studentId: other.id, submittedAt: at('2026-11-20T00:00:00Z') });
-    // Unmatched, newer than the Student's own Submission, in a shared Form and in a Form of its own.
     await insertSubmission({ formId: form.id, submittedAt: at('2026-11-25T00:00:00Z') });
     await insertSubmission({ formId: onlyForm.id, submittedAt: at('2026-11-26T00:00:00Z') });
 
@@ -143,7 +140,6 @@ describe('getDossier', () => {
       displayName: null,
       createdAt: at('2026-11-02T00:00:00Z'),
     });
-    // The Alias Group was renamed after the Alias was created: the current name is shown.
     await db.update(groups).set({ name: 'ІТ-21 (стара)' }).where(eq(groups.id, former.id));
 
     expect((await getDossier(student.id))?.aliases).toEqual([

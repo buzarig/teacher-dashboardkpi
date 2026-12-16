@@ -3,10 +3,6 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { MOTION } from '@/lib/motion';
 
-// Motion timings: durations within 150–250 ms, exits never slower than entrances, small
-// distances, a bounded list stagger, and CSS tokens that equal the TypeScript values
-// (Requirement 23.1, 23.2, 23.4, 23.7).
-
 const CSS = readFileSync(fileURLToPath(new URL('../../src/app/globals.css', import.meta.url)), 'utf8');
 
 function cssDurationMs(name: string): number {
@@ -30,7 +26,6 @@ describe('motion tokens', () => {
   });
 
   it('never makes an exit slower than its entrance', () => {
-    // Dialogs enter with `base` and exit with `fast`; sheets enter with `slow` and exit with `base`.
     expect(toMs(MOTION.duration.fast)).toBe(150);
     expect(toMs(MOTION.duration.base)).toBe(200);
     expect(toMs(MOTION.duration.slow)).toBe(250);

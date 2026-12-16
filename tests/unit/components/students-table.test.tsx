@@ -17,7 +17,6 @@ vi.mock('next/navigation', () => ({
 }));
 
 beforeAll(() => {
-  // Pointer capture and scrolling used by the select popup are missing in jsdom.
   Element.prototype.hasPointerCapture ??= () => false;
   Element.prototype.releasePointerCapture ??= () => undefined;
   Element.prototype.scrollIntoView ??= () => undefined;
@@ -51,7 +50,6 @@ function row(
   };
 }
 
-// Deliberately out of order; «Ґ», «Є», «І», «Ї» test the Ukrainian alphabet.
 const STUDENTS: StudentListRow[] = [
   row('s1', 'Ющенко Ярина', IT21, 1, 20),
   row('s2', 'Іваненко Олена', KN31, 2, 25),
@@ -68,7 +66,6 @@ function renderTable(students = STUDENTS) {
   return user;
 }
 
-/** Full names of the body rows, in display order. */
 function names(): string[] {
   const [, body] = screen.getAllByRole('rowgroup');
   return within(body)
@@ -117,7 +114,6 @@ describe('StudentsTable', () => {
 
   it('filters by normalized name while typing and writes the search to the URL', async () => {
     const user = renderTable();
-    // Different case, a typographic apostrophe instead of ʼ and extra spaces.
     await user.type(screen.getByLabelText(uk.students.searchLabel), '  КОВАЛЬ’ЧУК  ');
 
     expect(names()).toEqual(['Ковальʼчук Дарʼя']);

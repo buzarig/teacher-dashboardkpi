@@ -1,6 +1,13 @@
-import { plural } from '@/lib/plural'; // dependency-free helper, avoids a cycle with format.ts
+const rules = new Intl.PluralRules('uk');
 
-// The only file with user-visible strings (Requirement 17.2).
+export function plural(count: number, forms: readonly [string, string, string]): string {
+  const [one, few, many] = forms;
+  const form = rules.select(count);
+  if (form === 'one') return one;
+  if (form === 'many') return many;
+  return few;
+}
+
 export const uk = {
   app: { title: 'Кабінет викладача' },
   nav: {

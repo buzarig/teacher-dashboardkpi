@@ -13,18 +13,11 @@ type ErrorCode = Extract<SaveTeacherNoteActionResult, { ok: false }>['code'];
 
 type TeacherNoteEditorProps = {
   studentId: string;
-  /** The stored Teacher Note, or null when the Student has none. */
   body: string | null;
 };
 
-/**
- * The Teacher Note editor on the Dossier (Requirement 14, design 10.6). The text is client state,
- * so it stays in the field while saving and after a failed save (Requirement 14.5). Errors are
- * shown under the field, with a toast only as a secondary signal.
- */
 export function TeacherNoteEditor({ studentId, body: initial }: TeacherNoteEditorProps) {
   const [body, setBody] = useState(initial ?? '');
-  // The text of the last successful save; «Збережено» is shown while the field still holds it.
   const [savedBody, setSavedBody] = useState<string | null>(null);
   const [error, setError] = useState<ErrorCode | null>(null);
   const [pending, startTransition] = useTransition();

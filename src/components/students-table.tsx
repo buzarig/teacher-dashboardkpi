@@ -7,9 +7,8 @@ import { createColumnHelper, type SortingState } from '@tanstack/react-table';
 import { StudentAvatar } from '@/components/student-avatar';
 import { DownloadIcon, ChevronRightIcon, SearchIcon, SearchXIcon, UsersIcon } from 'lucide-react';
 import { DataTable, type DataTableFeatures } from '@/components/data-table';
-import { EmptyState } from '@/components/empty-state';
-import { StudentCards } from '@/components/student-cards';
-import { StudentSortSelect } from '@/components/student-sort-select';
+import { EmptyState } from '@/components/page-layout';
+import { StudentCards, StudentSortSelect } from '@/components/student-cards';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,17 +16,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { filterStudents, type StudentListRow } from '@/lib/domain/studentList';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { useBreakpoint } from '@/lib/hooks/use-breakpoint';
-import { useListMotion } from '@/lib/hooks/use-list-motion';
-import { useEntranceStagger } from '@/lib/hooks/use-entrance-stagger';
+import { useListMotion, useEntranceStagger } from '@/lib/hooks/use-list-motion';
 import { uk } from '@/messages/uk';
 
-/** Delay before the search and Group filter are written to the URL (design 10.4). */
 const URL_UPDATE_DELAY_MS = 200;
 
-/** Select value of «Усі групи»; Group IDs are UUIDs, so it never collides. */
 const ALL_GROUPS = 'all';
 
-/** Full name in Ukrainian alphabetical order (Requirement 12.4). */
 const DEFAULT_SORTING: SortingState = [{ id: 'fullName', desc: false }];
 
 const helper = createColumnHelper<DataTableFeatures, StudentListRow>();
@@ -40,7 +35,6 @@ function studentColumns(groups: StudentsTableProps['groups']) {
       sortFn: 'ukText',
       cell: ({ row }) => {
         const student = row.original;
-        // Names wrap instead of being cut, breaking inside a word only when it alone is too wide.
         return (
           <div className="flex items-center gap-3 whitespace-normal">
             <StudentAvatar name={student.fullName} />
@@ -57,8 +51,10 @@ function studentColumns(groups: StudentsTableProps['groups']) {
     helper.accessor('groupName', {
       header: uk.students.columns.group,
       sortFn: 'groupThenName',
-      cell: info => (
-        <span className="group-tag" data-paper={colors.get(info.row.original.groupId)}>{info.getValue()}</span>
+      cell: (info) => (
+        <span className="group-tag" data-paper={colors.get(info.row.original.groupId)}>
+          {info.getValue()}
+        </span>
       ),
     }),
     helper.accessor('submissionCount', {
@@ -66,7 +62,6 @@ function studentColumns(groups: StudentsTableProps['groups']) {
       enableSorting: false,
       cell: (info) => <span className="font-semibold tabular-nums">{formatNumber(info.getValue())}</span>,
     }),
-    // No Submission → undefined, so such Students stay last in both directions.
     helper.accessor((row) => row.latestSubmittedAt ?? undefined, {
       id: 'latestSubmittedAt',
       header: uk.students.columns.latestSubmission,
@@ -76,7 +71,9 @@ function studentColumns(groups: StudentsTableProps['groups']) {
         const value = info.getValue();
         return (
           <span className="flex items-center justify-between gap-2 text-muted-foreground">
-            {value === undefined ? '—' : (
+            {value === undefined ? (
+              '—'
+            ) : (
               <time dateTime={value.toISOString()} className="tabular-nums">
                 {formatDateTime(value)}
               </time>
@@ -96,63 +93,58 @@ type StudentsTableProps = {
   groups: { id: string; name: string }[];
 };
 
-/**
- * The Student list (design 10.3 `/students`, 7.3): search, Group filter and sorting, shown as the
- * sortable table on medium and wide screens and as cards with a sort select on narrow ones. The
- * state lives here, so it survives a breakpoint change.
- */
-export function StudentsTable({ students, groups }: StudentsTableProps) {
+type Filters = { q: string; group: string };
+
+function useStudentFilters() {
   const router = useRouter();
-  const columns = useMemo(() => studentColumns(groups), [groups]);
   const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const params = useSearchParams();
+  const url = params.toString();
+  const fromUrl = { q: params.get('q') ?? '', group: params.get('group') ?? '' };
+  const [filters, setFilters] = useState(fromUrl);
+  const [lastUrl, setLastUrl] = useState(url);
+  const [pendingUrl, setPendingUrl] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Старий запит не має стирати щойно введений текст
+  if (url !== lastUrl) {
+    setLastUrl(url);
+    if (url !== pendingUrl) setFilters(fromUrl);
+    setPendingUrl(null);
+  }
+
+  useEffect(() => {
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, []);
+
+  function update(next: Filters) {
+    setFilters(next);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      const query = new URLSearchParams();
+      if (next.q) query.set('q', next.q);
+      if (next.group) query.set('group', next.group);
+      const value = query.toString();
+      setPendingUrl(value);
+      router.replace(value ? `${pathname}?${value}` : pathname, { scroll: false });
+    }, URL_UPDATE_DELAY_MS);
+  }
+
+  return { ...filters, update };
+}
+
+export function StudentsTable({ students, groups }: StudentsTableProps) {
+  const { q, group, update } = useStudentFilters();
+  const columns = useMemo(() => studentColumns(groups), [groups]);
+  const [sorting, setSorting] = useState<SortingState>(DEFAULT_SORTING);
   const searchId = useId();
   const groupId = useId();
-
-  const [q, setQ] = useState(() => searchParams.get('q') ?? '');
-  const [group, setGroup] = useState(() => searchParams.get('group') ?? '');
-  // A route change can keep this component mounted. Ignore echoes of our own
-  // debounced updates so that an older response cannot overwrite a later keystroke.
-  const queryString = searchParams.toString();
-  const [lastUrl, setLastUrl] = useState(queryString);
-  const [sent, setSent] = useState<string | null>(null);
-  if (queryString !== lastUrl) {
-    setLastUrl(queryString);
-    if (sent !== queryString) {
-      setQ(searchParams.get('q') ?? '');
-      setGroup(searchParams.get('group') ?? '');
-    }
-    setSent(null);
-  }
-  const [sorting, setSorting] = useState<SortingState>(DEFAULT_SORTING);
   const breakpoint = useBreakpoint();
   const order = JSON.stringify([q, group, sorting]);
   const stagger = useEntranceStagger(order);
   const directory = useListMotion(order);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
-
-  /** Writes the filter to the URL so it survives opening a Dossier and coming back. */
-  function update(next: { q: string; group: string }) {
-    setQ(next.q);
-    setGroup(next.group);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      const params = new URLSearchParams();
-      if (next.q) params.set('q', next.q);
-      if (next.group) params.set('group', next.group);
-      const query = params.toString();
-      setSent(query);
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-    }, URL_UPDATE_DELAY_MS);
-  }
-
   const filtered = useMemo(
     () => filterStudents(students, { q, groupId: group || null }),
     [students, q, group],
@@ -180,13 +172,11 @@ export function StudentsTable({ students, groups }: StudentsTableProps) {
     );
   }
 
-  // While the breakpoint is unknown (server render, hydration) both layouts render and CSS shows one.
   const showTable = breakpoint !== 'narrow';
   const showCards = breakpoint === null || breakpoint === 'narrow';
 
   return (
     <div ref={directory} className="directory">
-      {/* On narrow screens the filter bar sticks below the top bar while the cards scroll. */}
       <div
         data-sticky-filter
         className="toolbar flex flex-wrap items-center gap-3 max-sm:sticky max-sm:top-14 max-sm:z-30 max-sm:-mx-4 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2 max-sm:border-b max-sm:bg-background max-sm:px-4 max-sm:py-2"
@@ -230,11 +220,18 @@ export function StudentsTable({ students, groups }: StudentsTableProps) {
           </Select>
         </div>
         {exportButton}
-        {breakpoint !== 'medium' && breakpoint !== 'wide' ? (
-          <StudentSortSelect sorting={sorting} onSortingChange={setSorting} className="col-start-2 col-end-4 sm:hidden" />
+        {showCards ? (
+          <StudentSortSelect
+            sorting={sorting}
+            onSortingChange={setSorting}
+            className="col-start-2 col-end-4 sm:hidden"
+          />
         ) : null}
       </div>
-      <p aria-live="polite" className={q || group ? "px-5 pb-3 text-sm text-muted-foreground tabular-nums" : "sr-only"}>
+      <p
+        aria-live="polite"
+        className={q || group ? 'px-5 pb-3 text-sm text-muted-foreground tabular-nums' : 'sr-only'}
+      >
         {uk.students.count(filtered.length, formatNumber(filtered.length))}
       </p>
       {filtered.length === 0 ? (

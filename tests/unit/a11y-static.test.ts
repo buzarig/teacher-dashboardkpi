@@ -3,8 +3,6 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// A static scan of the components for the anti-patterns of the design guidelines (design 12.6, 12.7).
-
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const SRC = join(ROOT, 'src');
 
@@ -30,7 +28,6 @@ const FILES: SourceFile[] = listTsxFiles(SRC).map((file) => ({
 
 type Literal = { start: number; end: number; text: string };
 
-/** The string and template literals of `source`, skipping comments. */
 function stringLiterals(source: string): Literal[] {
   const literals: Literal[] = [];
   let i = 0;
@@ -51,7 +48,6 @@ function stringLiterals(source: string): Literal[] {
       i += 1;
       while (i < source.length && source[i] !== ch) {
         if (source[i] === '\\') i += 1;
-        // Plain string literals cannot span lines.
         if (source[i] === '\n' && ch !== '`') break;
         i += 1;
       }
@@ -64,7 +60,6 @@ function stringLiterals(source: string): Literal[] {
   return literals;
 }
 
-/** The `[open, close]` positions of every `cn(…)` call, with string literals skipped. */
 function cnCalls(source: string, literals: readonly Literal[]): [number, number][] {
   const insideLiteral = (pos: number) => literals.some((l) => pos >= l.start && pos <= l.end);
   const calls: [number, number][] = [];
@@ -89,10 +84,6 @@ function cnCalls(source: string, literals: readonly Literal[]): [number, number]
 
 const OUTLINE_NONE = /(^|[\s:])outline-none(?=\s|$)/;
 
-/**
- * Class lists that remove the outline without a `focus-visible:` style. A class list is one
- * string literal, or all string literals of the `cn(…)` call it is part of.
- */
 function outlineNoneWithoutFocusVisible(source: string): string[] {
   const literals = stringLiterals(source);
   const calls = cnCalls(source, literals);
@@ -113,11 +104,6 @@ function outlineNoneWithoutFocusVisible(source: string): string[] {
   return offending;
 }
 
-/**
- * Class lists that remove the outline with `outline-none` and draw the focus outline with
- * `focus-visible:outline-2` but do not set its style back: `outline-none` also sets the outline
- * style variable to `none`, so the focus outline would stay invisible.
- */
 function outlineNoneHidingFocusOutline(source: string): string[] {
   const literals = stringLiterals(source);
   const calls = cnCalls(source, literals);
@@ -144,23 +130,17 @@ function outlineNoneHidingFocusOutline(source: string): string[] {
 
 const HEX_COLOR = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/g;
 
-// Tailwind palette colors, e.g. `bg-teal-700`, `hover:text-red-500/80`, `bg-black/50` or
-// `text-white`.
 const PALETTE_CLASS =
   /(?<![\w-])(?:[\w-]+:)*(?:bg|text|border(?:-[trblxyse])?|ring|ring-offset|outline|fill|stroke|from|via|to|decoration|divide|shadow|accent|caret|placeholder)-(?:(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}|black|white)(?:\/\d+)?(?![\w-])/g;
 
-// Shadow classes, e.g. `shadow-lg` or `hover:shadow-md`, but not `transition-[color,box-shadow]`.
 const SHADOW_CLASS = /(?<![\w-])(?:[\w-]+:)*shadow(?:-[\w/[\]]+)?(?![\w-])/g;
 
-// Overlays are the only components that may cast a shadow (design 4.4).
 const SHADOW_FILES = new Set(
   ['dialog', 'alert-dialog', 'sheet', 'popover', 'select', 'sonner'].map((name) => `src/components/ui/${name}.tsx`),
 );
 
-// Translucent focus rings and outlines; the focus indicator is a solid outline (design 4.3).
 const TRANSLUCENT_FOCUS = /(?<![\w-])(?:[\w-]+:)*(?:ring-ring|outline-ring)\/50(?![\w-])/g;
 
-// Classes that shorten text instead of wrapping it; full names are always shown complete (design 8).
 const TRUNCATION_CLASS = /(?<![\w-])(?:[\w-]+:)*(?:truncate|line-clamp-[\w[\]]+|text-ellipsis|text-clip)(?![\w-])/g;
 
 const EMOJI = /[\p{Extended_Pictographic}\u{FE0F}]/u;

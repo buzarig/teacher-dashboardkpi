@@ -29,11 +29,6 @@ function getServerSnapshot(): Breakpoint | null {
   return null;
 }
 
-/**
- * The current layout width class (design 7.1): narrow below 640 px, medium up to 1023 px, wide from
- * 1024 px. `null` during server render and hydration; then the live value, updated without reload
- * when the width crosses a breakpoint. Without matchMedia it is 'wide'.
- */
 export function useBreakpoint(): Breakpoint | null {
   return useSyncExternalStore<Breakpoint | null>(subscribe, getSnapshot, getServerSnapshot);
 }

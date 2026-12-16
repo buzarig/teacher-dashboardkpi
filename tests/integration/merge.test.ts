@@ -54,7 +54,6 @@ async function noteRows() {
   return db.select({ studentId: teacherNotes.studentId, body: teacherNotes.body }).from(teacherNotes);
 }
 
-/** The code of the MergeError that `promise` rejects with. */
 async function refusalCode(promise: Promise<unknown>): Promise<string> {
   const error = await promise.then(
     () => null,
@@ -242,7 +241,6 @@ describe('previewMerge', () => {
       target: { id: target.id, fullName: 'Іваненко Олена', groupName: 'ІТ-21' },
       submissionsMoved: 2,
     });
-    // Read-only.
     expect(await studentRow(source.id)).toBeDefined();
   });
 

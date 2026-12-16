@@ -1,13 +1,11 @@
 import { asc, eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';
-import { db } from '@/lib/db/client';
+import { db, withIdentityLock } from '@/lib/db/client';
 import { forms, groupAliases, groups, students, type Answer } from '@/lib/db/schema';
-import { withIdentityLock } from '@/lib/db/tx';
 import { recomputeDisplayNames } from '@/lib/services/displayNames';
 import { insertForm, insertGroup, insertStudent, insertSubmission } from './helpers/db';
 import { assertAliasInvariant } from './helpers/invariants';
 
-/** Split name with «По батькові» and Group «Група». */
 const SPLIT_WITH_PATRONYMIC = {
   nameMode: 'split',
   fullNameQuestion: null,
@@ -17,7 +15,6 @@ const SPLIT_WITH_PATRONYMIC = {
   groupQuestion: 'Група',
 } as const;
 
-/** Single-question name «ПІБ» and Group «Група». */
 const SINGLE = {
   nameMode: 'single',
   fullNameQuestion: 'ПІБ',
@@ -44,7 +41,6 @@ async function insertSplitForm(overrides: Partial<typeof forms.$inferInsert> = {
   });
 }
 
-/** Group «ІТ-21» with the Student «Ковальчук Ольга» (base full name set). */
 async function insertKovalchuk(overrides: Partial<typeof students.$inferInsert> = {}) {
   const group = await insertGroup({ name: 'ІТ-21', normalizedName: 'іт21' });
   const student = await insertStudent({
@@ -105,7 +101,6 @@ describe('recomputeDisplayNames', () => {
     const splitForm = await insertSplitForm();
     const singleForm = await insertForm({ currentQuestions: ['ПІБ', 'Група'], ...SINGLE });
     const { student } = await insertKovalchuk({ fullName: 'Ковальчук Ольга Петрівна' });
-    // Without a patronymic, under another spelling of the name, and from a single-mode Form.
     await insertSubmission({
       formId: splitForm.id,
       studentId: student.id,
@@ -210,7 +205,6 @@ describe('recomputeDisplayNames', () => {
   it('creates no Group and no Student', async () => {
     const form = await insertSplitForm();
     const { student } = await insertKovalchuk();
-    // Group keys that resolve to nothing must not create a Group.
     await insertSubmission({
       formId: form.id,
       studentId: student.id,

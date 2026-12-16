@@ -7,85 +7,66 @@ import type { Messages } from '@/messages/uk';
 export type IdentityRead =
   | {
       ok: true;
-      /** Identity key: normalizeName(baseNameDisplay). Never includes a split-mode patronymic. */
       nameKey: string;
-      /** Single: the typed full name. Split: "surname first-name" as typed (trimmed, collapsed). */
       baseNameDisplay: string;
-      /** The Submission's full name: base + " " + patronymic when present, else base. */
       fullNameDisplay: string;
-      /** Split mode with a set patronymic question and a non-empty Answer; otherwise null. */
       patronymicDisplay: string | null;
       groupDisplay: string;
       groupKey: string;
     }
   | { ok: false; reason: 'identity_fields_unset' | 'identity_answer_empty' };
 
-/** Text of the Answer to `question`; a question missing from the Submission counts as an empty Answer. */
 function answerFor(answers: readonly Answer[], question: string): string {
-  const answer = answers.find((a) => a.q === question);
-  return answer === undefined ? '' : answerText(answer.a);
+  const answer = answers.find((item) => item.q === question);
+  return answer ? displayText(answerText(answer.a)) : '';
 }
 
-/**
- * Pure. Builds the full name and the comparison keys of one Submission; never touches the DB.
- * A patronymic setting is ignored in single mode. In split mode an empty or missing patronymic
- * Answer only leaves the patronymic out of the full name; it never makes the Submission Unmatched.
- */
-export function readIdentity(answers: readonly Answer[], cfg: IdentityConfig): IdentityRead {
-  const { nameMode, fullNameQuestion, surnameQuestion, firstNameQuestion, groupQuestion } = cfg;
-  const patronymicQuestion = cfg.patronymicQuestion ?? null;
+export function readIdentity(answers: readonly Answer[], config: IdentityConfig): IdentityRead {
   const unset: IdentityRead = { ok: false, reason: 'identity_fields_unset' };
-  if (groupQuestion === null) return unset;
+  const empty: IdentityRead = { ok: false, reason: 'identity_answer_empty' };
+  if (config.groupQuestion === null) return unset;
 
   let baseNameDisplay: string;
   let patronymicDisplay: string | null = null;
-  if (nameMode === 'single') {
-    if (fullNameQuestion === null) return unset;
-    baseNameDisplay = displayText(answerFor(answers, fullNameQuestion));
+
+  if (config.nameMode === 'single') {
+    if (config.fullNameQuestion === null) return unset;
+    baseNameDisplay = answerFor(answers, config.fullNameQuestion);
   } else {
+    const { surnameQuestion, firstNameQuestion, patronymicQuestion } = config;
     if (surnameQuestion === null || firstNameQuestion === null) return unset;
     const surname = answerFor(answers, surnameQuestion);
-    const first = answerFor(answers, firstNameQuestion);
-    if (normalizeName(surname) === '' || normalizeName(first) === '') {
-      return { ok: false, reason: 'identity_answer_empty' };
-    }
-    baseNameDisplay = displayText(surname) + ' ' + displayText(first);
-    if (patronymicQuestion !== null) {
-      const patronymic = displayText(answerFor(answers, patronymicQuestion));
-      patronymicDisplay = normalizeName(patronymic) === '' ? null : patronymic;
+    const firstName = answerFor(answers, firstNameQuestion);
+    if (!surname || !firstName) return empty;
+    baseNameDisplay = `${surname} ${firstName}`;
+    if (patronymicQuestion != null) {
+      patronymicDisplay = answerFor(answers, patronymicQuestion) || null;
     }
   }
 
-  const fullNameDisplay = patronymicDisplay !== null ? baseNameDisplay + ' ' + patronymicDisplay : baseNameDisplay;
+  // По батькові не впливає на пошук студента
   const nameKey = normalizeName(baseNameDisplay);
-  if (nameKey === '') return { ok: false, reason: 'identity_answer_empty' };
-
-  const groupAnswer = answerFor(answers, groupQuestion);
-  const groupKey = normalizeGroup(groupAnswer);
-  if (groupKey === '') return { ok: false, reason: 'identity_answer_empty' };
+  const groupDisplay = answerFor(answers, config.groupQuestion);
+  const groupKey = normalizeGroup(groupDisplay);
+  if (!nameKey || !groupKey) return empty;
 
   return {
     ok: true,
     nameKey,
     baseNameDisplay,
-    fullNameDisplay,
+    fullNameDisplay: patronymicDisplay ? `${baseNameDisplay} ${patronymicDisplay}` : baseNameDisplay,
     patronymicDisplay,
-    groupDisplay: displayText(groupAnswer),
+    groupDisplay,
     groupKey,
   };
 }
 
-/** Issue messages of IdentityConfigZ are keys into the dictionary (`uk.identity.errors`). */
 export type IdentityConfigErrorKey = `identity.errors.${keyof Messages['identity']['errors']}`;
 
 const SPLIT_INCOMPLETE: IdentityConfigErrorKey = 'identity.errors.splitIncomplete';
 const PATRONYMIC_WITHOUT_NAME: IdentityConfigErrorKey = 'identity.errors.patronymicWithoutName';
 const DUPLICATE_ROLE: IdentityConfigErrorKey = 'identity.errors.duplicateRole';
 
-/**
- * Question fields that belong to the chosen name mode; the others are nulled on output.
- * The patronymic belongs to split mode only, and a missing one becomes null.
- */
 function forMode(cfg: IdentityConfig): StoredIdentityConfig {
   const stored: StoredIdentityConfig = { ...cfg, patronymicQuestion: cfg.patronymicQuestion ?? null };
   return stored.nameMode === 'single'
@@ -93,20 +74,17 @@ function forMode(cfg: IdentityConfig): StoredIdentityConfig {
     : { ...stored, fullNameQuestion: null };
 }
 
-/** Teacher-chosen Identity Fields, validated the same way on the client and the server. */
 export const IdentityConfigZ = z
   .object({
     nameMode: z.enum(['single', 'split']),
     fullNameQuestion: z.string().nullable(),
     surnameQuestion: z.string().nullable(),
     firstNameQuestion: z.string().nullable(),
-    // Absent means unset, so callers that do not know the patronymic keep working.
     patronymicQuestion: z.string().nullable().default(null),
     groupQuestion: z.string().nullable(),
   })
-  .superRefine((value, ctx) => {
-    const cfg = forMode(value);
-
+  .transform(forMode)
+  .superRefine((cfg, ctx) => {
     if (cfg.nameMode === 'split' && (cfg.surnameQuestion === null) !== (cfg.firstNameQuestion === null)) {
       ctx.addIssue({ code: 'custom', message: SPLIT_INCOMPLETE });
     }
@@ -129,12 +107,10 @@ export const IdentityConfigZ = z
     if (new Set(chosen).size !== chosen.length) {
       ctx.addIssue({ code: 'custom', message: DUPLICATE_ROLE });
     }
-  })
-  .transform((value): StoredIdentityConfig => forMode(value));
+  });
 
 export type FormWarning = 'nameMissing' | 'groupMissing' | 'namePartial' | 'questionGone';
 
-/** Warnings of a Form, derived from its stored Identity Fields (dictionary keys under `forms.warnings`). */
 export function deriveFormWarnings({
   config,
   currentQuestions,
@@ -147,7 +123,6 @@ export function deriveFormWarnings({
   const cfg = forMode(config);
   const nameQuestions =
     cfg.nameMode === 'single' ? [cfg.fullNameQuestion] : [cfg.surnameQuestion, cfg.firstNameQuestion];
-  // The optional patronymic (split mode only) counts for questionGone but never for nameMissing.
   const configured = [...nameQuestions, cfg.patronymicQuestion, cfg.groupQuestion].filter(
     (q): q is string => q !== null,
   );
@@ -160,10 +135,6 @@ export function deriveFormWarnings({
   return warnings;
 }
 
-/**
- * First current question (Form order) that is a patronymic match and holds no Identity Field role,
- * when the Form is split with surname and first name set and no patronymic; otherwise null.
- */
 export function findUnusedPatronymicQuestion(
   cfg: StoredIdentityConfig,
   currentQuestions: readonly string[],

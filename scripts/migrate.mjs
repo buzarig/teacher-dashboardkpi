@@ -1,14 +1,9 @@
-// Applies the SQL migrations in ./drizzle before `next build` (npm run build).
-// Plain JavaScript so the build needs no extra tooling.
 import pg from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 
-// Session advisory lock key ('td' + 0) so two concurrent builds cannot migrate at once.
-// Different from the identity lock used by the app.
 const MIGRATION_LOCK = 0x7464_0000;
 
-// Migrations use the direct connection; the pooled one runs PgBouncer in transaction mode.
 const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
 
 if (!url) {

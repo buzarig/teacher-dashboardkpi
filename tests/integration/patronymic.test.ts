@@ -12,12 +12,10 @@ const GOOGLE_FORM_ID = 'PPPPPPPPPPPPPPPPPPPPPPPPp';
 const QUESTIONS = ['Прізвище', "Ім'я", 'По батькові', 'Група'];
 
 const BASE = Date.parse('2026-11-30T10:00:00.000Z');
-/** ISO timestamp `minutes` after the base time, with milliseconds. */
 const at = (minutes: number) => new Date(BASE + minutes * 60_000).toISOString();
 
 type Item = { responseId: string; submittedAt: string; answers: { q: string; a: string }[] };
 
-/** A split-name Submission; a `null` patronymic leaves out the «По батькові» Answer. */
 function item(
   responseId: string,
   submittedAt: string,
@@ -96,7 +94,6 @@ describe('ingestBatch: patronymic in split mode', () => {
     expect(student).toMatchObject({
       normalizedName: 'коваль ірина',
       baseFullName: 'Коваль Ірина',
-      // The most recent Submission with a patronymic (r-3), as typed, trimmed.
       fullName: 'Коваль Ірина Павлівна',
     });
     for (const row of await submissionRows()) {

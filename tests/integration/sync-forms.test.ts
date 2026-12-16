@@ -189,7 +189,6 @@ describe('GET /api/sync/forms', () => {
     expect(state.lastSuccessAt).toBeInstanceOf(Date);
     expect(state.lastSuccessAt!.getTime()).toBeGreaterThanOrEqual(before - 5_000);
 
-    // A request without the header keeps the stored version.
     await get();
     expect((await readSyncState()).lastScriptVersion).toBe(2);
   });

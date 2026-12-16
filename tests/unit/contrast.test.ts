@@ -2,14 +2,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// Every text/background and control/background token pair of the design specification must
-// meet its WCAG contrast minimum in the light and the dark theme. The ratios are recomputed
-// from the OKLCH values in globals.css: OKLCH → OKLab → linear sRGB (clipped to the gamut)
-// → sRGB → WCAG relative luminance.
-
 const CSS = readFileSync(fileURLToPath(new URL('../../src/app/globals.css', import.meta.url)), 'utf8');
 
-/** [foreground or boundary, background, minimum ratio] */
 const PAIRS: ReadonlyArray<readonly [string, string, number]> = [
   ['foreground', 'background', 4.5],
   ['foreground', 'card', 4.5],
@@ -62,7 +56,6 @@ function stripComments(css: string): string {
   return css.replace(/\/\*[\s\S]*?\*\//g, '');
 }
 
-/** Returns the text between the `{` at `openIndex` and its matching `}`. */
 function blockBody(css: string, openIndex: number): string {
   let depth = 0;
   for (let i = openIndex; i < css.length; i++) {
@@ -75,7 +68,6 @@ function blockBody(css: string, openIndex: number): string {
   throw new Error('Unbalanced braces in globals.css');
 }
 
-/** Finds the top-level rule whose selector matches `selector` and returns its custom properties. */
 function declarations(css: string, selector: RegExp): Map<string, string> {
   const match = selector.exec(css);
   if (!match) throw new Error(`rule ${selector} not found`);
@@ -87,17 +79,14 @@ function declarations(css: string, selector: RegExp): Map<string, string> {
   return result;
 }
 
-/** Relative luminance (WCAG 2.x) of an opaque `oklch(L C H)` value. */
 function luminance(value: string): number {
   const match = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(value);
   if (!match) throw new Error(`not an opaque oklch() value: ${value}`);
   const [l, c, h] = [Number(match[1]), Number(match[2]), Number(match[3])];
 
-  // OKLCH → OKLab
   const a = c * Math.cos((h * Math.PI) / 180);
   const b = c * Math.sin((h * Math.PI) / 180);
 
-  // OKLab → linear sRGB
   const lms = [
     (l + 0.3963377774 * a + 0.2158037573 * b) ** 3,
     (l - 0.1055613458 * a - 0.0638541728 * b) ** 3,
@@ -109,7 +98,6 @@ function luminance(value: string): number {
     -0.0041960863 * lms[0] - 0.7034186147 * lms[1] + 1.707614701 * lms[2],
   ];
 
-  // Gamut clip, encode to sRGB, then apply the WCAG relative luminance formula.
   const [r, g, bl] = linear.map((channel) => {
     const clipped = Math.min(1, Math.max(0, channel));
     const encoded = clipped <= 0.0031308 ? 12.92 * clipped : 1.055 * clipped ** (1 / 2.4) - 0.055;

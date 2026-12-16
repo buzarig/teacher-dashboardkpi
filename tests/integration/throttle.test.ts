@@ -26,14 +26,12 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-/** Inserts failures for `hash` at the given ages (in minutes before now). */
 async function insertFailures(hash: string, minutesAgo: number[]): Promise<void> {
   await db
     .insert(loginAttempts)
     .values(minutesAgo.map((m) => ({ ipHash: hash, attemptedAt: new Date(Date.now() - m * MINUTE_MS) })));
 }
 
-/** Runs the login-side sequence for one wrong password: check first, then record. */
 async function failOnce(hash: string) {
   const block = await checkLoginBlock(hash);
   if (block.blocked) return block;
@@ -77,11 +75,9 @@ describe('login throttling', () => {
 
   it('reports the remaining minutes while blocked and records nothing more', async () => {
     const hash = ipHash(IP);
-    // The newest failure is 4.5 minutes old, so the block ends in 10.5 minutes → 11.
     await insertFailures(hash, [12, 10, 8, 6, 4.5]);
 
     expect(await checkLoginBlock(hash)).toEqual({ blocked: true, minutes: 11 });
-    // The check comes before the password, so the correct password is refused too.
     expect(await failOnce(hash)).toEqual({ blocked: true, minutes: 11 });
     expect(await countRows()).toBe(5);
   });

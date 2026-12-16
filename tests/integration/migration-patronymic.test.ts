@@ -1,5 +1,3 @@
-// Requirement 31: the patronymic migration upgrades an iteration-1 database without changing its data.
-// Runs in its own temporary database with its own client, never the shared pool.
 import { randomBytes } from 'node:crypto';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -24,7 +22,6 @@ let initialDir: string;
 
 type Row = Record<string, unknown>;
 
-/** `row_to_json` of every row of a table, ordered by the given key columns. */
 async function snapshot(table: string, orderBy: string): Promise<Row[]> {
   const { rows } = await client.query<{ row: Row }>(
     `select row_to_json(t) as row from "${table}" t order by ${orderBy}`,
@@ -32,7 +29,6 @@ async function snapshot(table: string, orderBy: string): Promise<Row[]> {
   return rows.map((r) => r.row);
 }
 
-/** The same rows without one column. */
 function without(rows: Row[], column: string): Row[] {
   return rows.map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => key !== column)));
 }
@@ -47,7 +43,6 @@ type FormRow = {
   patronymic_question?: string | null;
 };
 
-/** The stored Identity Fields of a Form; the patronymic question is passed on when the column exists. */
 function storedConfig(row: FormRow): IdentityConfig {
   const cfg = {
     nameMode: row.name_mode,
@@ -60,7 +55,6 @@ function storedConfig(row: FormRow): IdentityConfig {
   return cfg;
 }
 
-/** Identity keys of every stored Submission, read with its Form's stored config. */
 async function identityKeys(): Promise<Row[]> {
   const { rows: formRows } = await client.query<FormRow>('select * from forms');
   const configs = new Map(formRows.map((row) => [row.id, storedConfig(row)]));
@@ -75,7 +69,6 @@ async function identityKeys(): Promise<Row[]> {
   });
 }
 
-/** Everything the migration must leave as it is, keyed by table. */
 async function unchangedTables(): Promise<Record<string, Row[]>> {
   return {
     groups: await snapshot('groups', 'id'),
@@ -90,7 +83,6 @@ async function runMigrator(folder: string): Promise<void> {
   await migrate(drizzle(client), { migrationsFolder: folder });
 }
 
-/** Postgres error code of a failed statement, or null when it succeeds. */
 async function errorOf(statement: string, params: unknown[]): Promise<{ code?: string; constraint?: string } | null> {
   try {
     await client.query(statement, params);
@@ -107,7 +99,6 @@ const GROUP_B = '00000000-0000-4000-8000-000000000012';
 const STUDENT_A = '00000000-0000-4000-8000-000000000021';
 const STUDENT_B = '00000000-0000-4000-8000-000000000022';
 
-/** Iteration-1 data: both name modes, matched and Unmatched Submissions, Aliases and a Teacher Note. */
 async function insertIterationOneRows(): Promise<void> {
   const groupRows: [string, string][] = [
     [GROUP_A, 'КН-21'],
@@ -191,7 +182,6 @@ beforeAll(async () => {
   client = new pg.Client({ connectionString: url.toString() });
   await client.connect();
 
-  // A copy of the migrations folder as it was in iteration 1: only 0000 in the journal.
   initialDir = mkdtempSync(join(tmpdir(), 'td-mig-'));
   const journal = JSON.parse(readFileSync(join(DRIZZLE_DIR, 'meta/_journal.json'), 'utf8')) as {
     entries: { tag: string }[];

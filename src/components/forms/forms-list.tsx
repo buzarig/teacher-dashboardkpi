@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { FormListItem } from '@/lib/services/forms';
 import { formatDateTime, formatNumber } from '@/lib/format';
-import { useEntranceStagger, type StaggerItemProps } from '@/lib/hooks/use-entrance-stagger';
+import { useEntranceStagger, type StaggerItemProps } from '@/lib/hooks/use-list-motion';
 import { uk } from '@/messages/uk';
 
 const linkClass =
@@ -20,9 +20,7 @@ const linkClass =
 type FormRowProps = {
   form: FormListItem;
   failed: boolean;
-  /** The first-render stagger attributes of this row. */
   staggerProps: StaggerItemProps;
-  /** Receives the Disconnect button, so focus can return to it when the confirmation closes. */
   onDisconnect: (opener: HTMLButtonElement) => void;
 };
 
@@ -108,7 +106,6 @@ function FormRow({ form, failed, staggerProps, onDisconnect }: FormRowProps) {
   );
 }
 
-/** The Forms with their state, counts, warnings and Sync errors (design 10.3 `/forms`, 12.8). */
 export function FormsList({ forms }: { forms: FormListItem[] }) {
   const [target, setTarget] = useState<FormListItem | null>(null);
   const [failedFormId, setFailedFormId] = useState<string | null>(null);

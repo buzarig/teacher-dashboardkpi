@@ -2,9 +2,6 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// The color tokens of the design specification must exist in the light and the dark theme,
-// use cool surfaces, and keep cobalt navigation and primary actions consistent.
-
 const CSS = readFileSync(fileURLToPath(new URL('../../src/app/globals.css', import.meta.url)), 'utf8');
 
 const UI_TOKENS = [
@@ -51,7 +48,6 @@ function stripComments(css: string): string {
   return css.replace(/\/\*[\s\S]*?\*\//g, '');
 }
 
-/** Returns the text between the `{` at `openIndex` and its matching `}`. */
 function blockBody(css: string, openIndex: number): string {
   let depth = 0;
   for (let i = openIndex; i < css.length; i++) {
@@ -64,7 +60,6 @@ function blockBody(css: string, openIndex: number): string {
   throw new Error('Unbalanced braces in globals.css');
 }
 
-/** Finds the top-level rule whose selector matches `selector` and returns its custom properties. */
 function declarations(css: string, selector: RegExp): Map<string, string> {
   const match = selector.exec(css);
   if (!match) throw new Error(`rule ${selector} not found`);

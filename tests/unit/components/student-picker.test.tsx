@@ -6,7 +6,6 @@ import { StudentPicker, type PickerStudent } from '@/components/student-picker';
 import { uk } from '@/messages/uk';
 
 beforeAll(() => {
-  // The command list scrolls the selected item into view; jsdom has no layout.
   Element.prototype.scrollIntoView ??= () => undefined;
   globalThis.ResizeObserver ??= class {
     observe() {}

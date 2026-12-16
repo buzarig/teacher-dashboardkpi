@@ -14,7 +14,6 @@ vi.mock('@/app/(app)/unmatched/actions', () => actions);
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 beforeAll(() => {
-  // The command list scrolls the selected item into view; jsdom has no layout.
   Element.prototype.scrollIntoView ??= () => undefined;
   globalThis.ResizeObserver ??= class {
     observe() {}

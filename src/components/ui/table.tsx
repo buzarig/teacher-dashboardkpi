@@ -8,7 +8,6 @@ function Table({
   label,
   ...props
 }: React.ComponentProps<"table"> & {
-  /** Accessible name of the scrollable container; makes it a keyboard-reachable region. */
   label?: string
 }) {
   return (

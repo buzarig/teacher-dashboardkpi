@@ -39,7 +39,6 @@ interface StoredForm {
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
-/** Submissions are timestamped in the hour before the first run. */
 const BASE = START_TIME - HOUR;
 const CONTACT_PREFIX = 'Звертаюся до застосунку: ';
 
@@ -47,22 +46,13 @@ function iso(ms: number): string {
   return new Date(ms).toISOString();
 }
 
-// ---------- A stateful fake of the app's Sync API ----------
-
 interface FakeApp {
   responder: Responder;
-  /** Connected Form IDs in the order the server lists them. */
   connected: string[];
-  /** Form ID → responseId → stored timestamp (ms). */
   stored: Map<string, Map<string, number>>;
-  /** Optional reply (or throw) that replaces the normal one; return undefined to fall through. */
   override: ((call: FetchCall) => ScriptedReply | undefined) | null;
 }
 
-/**
- * Behaves like the app: stores what is posted and answers GET /api/sync/forms with the
- * watermark, `since` and `known` derived from what it has stored (design §8.1).
- */
 function fakeApp(connected: string[], options: { batchSize?: number; overlapSeconds?: number } = {}): FakeApp {
   const overlapMs = (options.overlapSeconds ?? 600) * SECOND;
 
@@ -108,11 +98,8 @@ function fakeApp(connected: string[], options: { batchSize?: number; overlapSeco
   return app;
 }
 
-// ---------- Helpers ----------
-
 const nameItem = fakeItem({ id: 1, title: 'ПІБ' });
 
-/** A Form whose Submissions are [responseId, timestamp] pairs. */
 function form(title: string, submissions: Array<[string, number]>): FakeForm {
   return fakeForm(
     title,
@@ -131,20 +118,17 @@ function setup(
   return { h, app };
 }
 
-/** Forgets recorded requests, Form openings and log lines. */
 function clearRecords(h: Harness): void {
   h.fetches.length = 0;
   h.openCalls.length = 0;
   h.logs.length = 0;
 }
 
-/** A first manual run that delivers everything, then fresh records. */
 function prime(h: Harness): void {
   h.call('syncNow');
   clearRecords(h);
 }
 
-/** The reason the last run logged for contacting the app, or null when it did not contact. */
 function contactReason(h: Harness): string | null {
   const line = h.logs.find((l) => l.message.startsWith(CONTACT_PREFIX));
   return line ? line.message.slice(CONTACT_PREFIX.length, -1) : null;
@@ -176,8 +160,6 @@ function formCache(h: Harness, formId: string): StoredForm | undefined {
   return h.storedJson<StoredForm>('FORM_' + formId);
 }
 
-// ---------- Tests ----------
-
 describe('Sync.gs: no contact when nothing changed', () => {
   it('timerTick with nothing new and the last contact under 60 min ago makes no request but opens every known Form', () => {
     const { h } = setup({
@@ -200,7 +182,6 @@ describe('Sync.gs: no contact when nothing changed', () => {
 
     let contacts = 0;
     for (let tick = 1; tick <= 36; tick++) {
-      // Three hours of 5-minute trigger runs.
       h.clock.set(START_TIME + tick * 5 * MINUTE);
       h.call('timerTick');
       contacts += gets(h).length;
@@ -246,7 +227,6 @@ describe('Sync.gs: reasons to contact the app', () => {
     });
     prime(h);
     const f = h.forms.get('form-a') as FakeForm;
-    // a1 now carries a different timestamp that is still not after the watermark (a2).
     f.responses = [
       fakeResponse('a1', BASE + 53 * MINUTE, [[nameItem, 'Змінене']]),
       fakeResponse('a2', BASE + 55 * MINUTE, [[nameItem, 'Без змін']]),
@@ -319,7 +299,6 @@ describe('Sync.gs: reasons to contact the app', () => {
     h.call('timerTick');
     expect(contactReason(h)).toBe('щогодинна перевірка зв’язку');
     expect(gets(h)).toHaveLength(1);
-    // Every contact posts once per openable Form, even when empty.
     expect(h.fetches.filter((c) => c.method === 'post').map((c) => (c.body as PostedBatch).submissions)).toEqual([
       [],
     ]);
@@ -521,7 +500,6 @@ describe('Sync.gs: local cache', () => {
     expect(sentIds(h)).toEqual(['n1', 'n2']);
     const digest = (id: string) => h.call<string>('digest_', id);
     const wm = W + 4 * MINUTE;
-    // Window [wm − 5 min, wm]: k3 from the server's known, n1 and n2 from what was delivered.
     expect(formCache(h, 'form-a')).toEqual({
       wm,
       seen: {
@@ -554,7 +532,6 @@ describe('Sync.gs: local cache', () => {
     h.call('timerTick');
     expect(h.fetches).toEqual([]);
 
-    // Becomes visible late: inside the overlap window, not after the watermark.
     (h.forms.get('form-a') as FakeForm).responses.push(
       fakeResponse('late', BASE + 150 * SECOND + 500, [[nameItem, 'Пізнє']]),
     );
@@ -609,7 +586,6 @@ describe('Sync.gs: full reconciliation', () => {
     expect(contactAt(START_TIME + HOUR, 'timerTick')).toEqual(['/api/sync/forms']);
     expect(contactAt(START_TIME + 24 * HOUR - MINUTE, 'syncNow')).toEqual(['/api/sync/forms']);
     expect(state(h).lastFullScanAt).toBe(START_TIME);
-    // The next heartbeat after the 24 h mark is a full scan.
     expect(contactAt(START_TIME + 25 * HOUR, 'timerTick')).toEqual(['/api/sync/forms?mode=full']);
     expect(state(h).lastFullScanAt).toBe(START_TIME + 25 * HOUR);
     expect(contactAt(START_TIME + 26 * HOUR, 'timerTick')).toEqual(['/api/sync/forms']);

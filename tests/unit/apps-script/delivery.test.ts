@@ -41,7 +41,6 @@ function iso(ms: number): string {
   return new Date(ms).toISOString();
 }
 
-/** Plain copy of a value created inside the script context. */
 function plain<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
@@ -136,7 +135,6 @@ describe('Sync.gs: question titles', () => {
         { q: 'Стара тема', a: 'Git', itemId: 91 },
       ],
     });
-    // The shared index is not changed by one Submission.
     expect(plain(index).titles).toEqual(['ПІБ']);
     expect(h.call<PostedSubmission>('toSubmission_', response, index).answers[1]?.q).toBe('ПІБ (2)');
   });
@@ -234,7 +232,7 @@ describe('Sync.gs: delivery', () => {
   it('splits Submissions into batches by the 3 MB size estimate', () => {
     const h = createHarness();
     const big = fakeItem({ id: 7, title: 'Есе' });
-    const text = 'я'.repeat(700_000); // about 1.4 MB by the script's estimate
+    const text = 'я'.repeat(700_000);
     h.forms.set(
       'form-a',
       fakeForm(
@@ -352,15 +350,12 @@ describe('Sync.gs: failures', () => {
   }
 
   function expectStoppedForm(h: Harness): void {
-    // The failed batch (a2) was attempted; nothing after it was sent for Form A.
     expect(sentIds(h, 'form-a')).toEqual(['a1', 'a2']);
-    // Later Forms are still processed.
     expect(sentIds(h, 'form-b')).toEqual(['b1']);
     const reports = errorReports(h);
     expect(reports).toHaveLength(1);
     expect(reports[0]?.formId).toBe('form-a');
     expect(reports[0]?.kind).toBe('post_failed');
-    // The run is marked failed, so the backoff retry applies.
     expect(h.storedJson<{ failures: number }>('STATE')?.failures).toBe(1);
   }
 
@@ -392,7 +387,6 @@ describe('Sync.gs: failures', () => {
 
     h.call('syncNow');
 
-    // 0, 2 and 4 minutes are within the 4.5-minute budget; at 6 minutes the run stops.
     expect(sentIds(h, 'form-a')).toEqual(['a1', 'a2', 'a3']);
     expect(submissionPosts(h, 'form-b')).toEqual([]);
     expect(errorReports(h)).toEqual([]);

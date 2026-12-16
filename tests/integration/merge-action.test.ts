@@ -6,10 +6,8 @@ import { students, submissions } from '@/lib/db/schema';
 import { insertGroup, insertStudent, insertSubmission } from './helpers/db';
 import { assertAliasInvariant } from './helpers/invariants';
 
-// cookies() is unavailable outside a Next request, so the session check is mocked.
 vi.mock('@/lib/auth/dal', () => ({ requireSession: vi.fn(async () => ({ id: 'test-session' })) }));
 
-// Like the real redirect(), the mock ends the action by throwing.
 const navigation = vi.hoisted(() => ({
   redirect: vi.fn((url: string) => {
     throw new Error(`redirect:${url}`);
@@ -17,7 +15,6 @@ const navigation = vi.hoisted(() => ({
 }));
 vi.mock('next/navigation', () => navigation);
 
-// revalidatePath() needs a Next request context as well.
 const cache = vi.hoisted(() => ({ revalidatePath: vi.fn() }));
 vi.mock('next/cache', () => cache);
 

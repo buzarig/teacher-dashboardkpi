@@ -9,11 +9,8 @@ import {
   THEME_STORAGE_KEY,
 } from '@/lib/theme';
 
-// Theme choice: default System, OS following, persistence and blocked storage (Requirement 22).
-
 type ChangeListener = () => void;
 
-/** A matchMedia stub whose dark-scheme answer can be changed and announced. */
 function stubMatchMedia(initialDark: boolean) {
   let dark = initialDark;
   const listeners = new Set<ChangeListener>();

@@ -1,8 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';
-import { db } from '@/lib/db/client';
+import { db, withIdentityLock } from '@/lib/db/client';
 import { groupAliases, groups, studentAliases, students } from '@/lib/db/schema';
-import { withIdentityLock } from '@/lib/db/tx';
 import type { IdentityConfig } from '@/lib/domain/detect';
 import { readIdentity } from '@/lib/domain/identity';
 import { IdentityResolver } from '@/lib/services/matching';
@@ -17,7 +16,6 @@ const CFG: IdentityConfig = {
   groupQuestion: 'group',
 };
 
-/** Reads an identity the way a Sync does, from a Submission with a full-name and a Group Answer. */
 function identity(fullName: string, group: string) {
   const read = readIdentity(
     [
@@ -30,7 +28,6 @@ function identity(fullName: string, group: string) {
   return read;
 }
 
-/** Runs `fn` with one resolver inside the identity lock, as the services do. */
 function withResolver<T>(fn: (resolver: IdentityResolver) => Promise<T>): Promise<T> {
   return withIdentityLock((tx) => fn(new IdentityResolver(tx)));
 }

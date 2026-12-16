@@ -14,10 +14,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { uk } from '@/messages/uk';
 
-/**
- * Moves focus back to the control that opened a dialog when the dialog closes, if that control is
- * still on the page. For `onCloseAutoFocus` of dialogs that are opened without a trigger element.
- */
 export function focusOpener(event: Event, opener: RefObject<HTMLElement | null> | undefined) {
   const element = opener?.current;
   if (element?.isConnected) {
@@ -31,16 +27,11 @@ type ConfirmDialogProps = {
   onOpenChange: (open: boolean) => void;
   title: ReactNode;
   description?: ReactNode;
-  /** Extra content between the description and the buttons, e.g. counts. */
   children?: ReactNode;
-  /** Names the action, e.g. «Відключити» (design 12.6, rule 7). */
   actionLabel: string;
   variant?: 'default' | 'destructive';
-  /** While true the confirm button shows a spinner and the dialog cannot be closed. */
   pending: boolean;
-  /** Called on confirm. The dialog stays open; the caller closes it when the action is done. */
   onConfirm: () => void;
-  /** The control that opened the dialog; focus returns to it when the dialog closes. */
   returnFocusRef?: RefObject<HTMLElement | null>;
 };
 
@@ -67,7 +58,6 @@ export function ConfirmDialog({
       onOpenChange={(next) => (pending ? undefined : onOpenChange(next))}
       returnFocusRef={returnFocusRef}
     >
-      {/* Without a description, an explicit undefined tells the dialog none is expected. */}
       <AlertDialogContent
         {...(description ? {} : { 'aria-describedby': undefined })}
         onCloseAutoFocus={(event) => focusOpener(event, returnFocusRef)}

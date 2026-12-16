@@ -7,7 +7,6 @@ import { PostBodyZ, zodIssuePaths } from '@/lib/sync/syncContract';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** Stores one batch of Submissions for one Connected Form. Replies only after the commit. */
 export async function POST(req: Request): Promise<Response> {
   const started = Date.now();
   let formId: string | undefined;
@@ -17,7 +16,6 @@ export async function POST(req: Request): Promise<Response> {
     return res;
   };
 
-  // The secret is checked before anything touches the database.
   if (!isSyncAuthorized(req)) return done(unauthorized());
 
   try {

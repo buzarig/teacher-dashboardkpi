@@ -1,8 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { db, pool } from '@/lib/db/client';
+import { db, pool, withIdentityLock } from '@/lib/db/client';
 import { groups, syncState } from '@/lib/db/schema';
-import { withIdentityLock } from '@/lib/db/tx';
 import { runMigrate } from '../setup/db';
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -39,7 +38,6 @@ describe('withIdentityLock', () => {
     await firstStarted;
     const second = withIdentityLock(async (tx) => {
       events.push('second:start');
-      // The first transaction's row is visible, so it has committed.
       const seen = await tx.select().from(groups).where(eq(groups.normalizedName, 'lock a'));
       events.push(`second:sees-first=${seen.length}`);
     });

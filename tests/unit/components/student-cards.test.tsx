@@ -7,9 +7,6 @@ import type { StudentListRow } from '@/lib/domain/studentList';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { uk } from '@/messages/uk';
 
-// The Student list on narrow screens: cards that are one link each, and a sort select with the
-// table's three sorts (Requirements 12.4, 26.1, 27.5, 27.8).
-
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 
 vi.mock('next/navigation', () => ({
@@ -20,7 +17,6 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/lib/hooks/use-breakpoint', () => ({ useBreakpoint: () => 'narrow' }));
 
 beforeAll(() => {
-  // Pointer capture and scrolling used by the select popup are missing in jsdom.
   Element.prototype.hasPointerCapture ??= () => false;
   Element.prototype.releasePointerCapture ??= () => undefined;
   Element.prototype.scrollIntoView ??= () => undefined;
@@ -54,7 +50,6 @@ function row(
   };
 }
 
-// Deliberately out of order; «Ґ», «Є», «І» test the Ukrainian alphabet.
 const STUDENTS: StudentListRow[] = [
   row('s1', 'Ющенко Ярина Петрівна', IT21, 1, 20),
   row('s2', 'Іваненко Олена Миколаївна', KN31, 2, 25),
@@ -72,10 +67,8 @@ function renderCards() {
 
 const list = () => screen.getByRole('list', { name: uk.students.listLabel });
 
-/** The card of every Student, in display order. */
 const cards = () => within(list()).getAllByRole('listitem');
 
-/** Full names of the cards, in display order. */
 const names = () => cards().map((card) => within(card).getByRole('link').textContent ?? '');
 
 async function chooseSort(user: ReturnType<typeof userEvent.setup>, label: string): Promise<void> {

@@ -4,22 +4,20 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRightIcon, LayoutGridIcon, ListIcon, UsersIcon } from 'lucide-react';
 import { PaperArt } from '@/components/paper-art';
-import { PageHeader } from '@/components/page-header';
+import { PageHeader } from '@/components/page-layout';
 import { GroupMergeDialog } from '@/components/groups/group-merge-dialog';
 import { RenameGroupDialog } from '@/components/groups/rename-group-dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatNumber } from '@/lib/format';
 import { useBreakpoint } from '@/lib/hooks/use-breakpoint';
-import { useEntranceStagger } from '@/lib/hooks/use-entrance-stagger';
+import { useEntranceStagger } from '@/lib/hooks/use-list-motion';
 import type { GroupRef, GroupWithCount } from '@/lib/services/groups';
 import { uk } from '@/messages/uk';
 
-/** The Group list has no search, filter or sort, so the stagger is never ended early. */
 const STAGGER_RESET_KEY = 'groups';
 
 type GroupsListProps = {
   groups: GroupWithCount[];
-  /** Every Group, for the rename conflict and the Group Merge target. */
   groupRefs: GroupRef[];
 };
 
@@ -35,16 +33,20 @@ export function GroupsList({ groups, groupRefs }: GroupsListProps) {
     <>
       <PageHeader
         title={uk.groups.title}
-        actions={breakpoint !== 'narrow' && (
-          <div className="view-switch max-sm:hidden" data-grid={grid}>
-            <button type="button" aria-pressed={grid} onClick={() => setGrid(true)}>
-              <LayoutGridIcon size={16} aria-hidden="true" />{uk.groups.grid}
-            </button>
-            <button type="button" aria-pressed={!grid} onClick={() => setGrid(false)}>
-              <ListIcon size={17} aria-hidden="true" />{uk.groups.table}
-            </button>
-          </div>
-        )}
+        actions={
+          breakpoint !== 'narrow' && (
+            <div className="view-switch max-sm:hidden" data-grid={grid}>
+              <button type="button" aria-pressed={grid} onClick={() => setGrid(true)}>
+                <LayoutGridIcon size={16} aria-hidden="true" />
+                {uk.groups.grid}
+              </button>
+              <button type="button" aria-pressed={!grid} onClick={() => setGrid(false)}>
+                <ListIcon size={17} aria-hidden="true" />
+                {uk.groups.table}
+              </button>
+            </div>
+          )
+        }
       />
       {showTable ? (
         <div className="max-sm:hidden animate-enter">
@@ -65,9 +67,13 @@ export function GroupsList({ groups, groupRefs }: GroupsListProps) {
                 return (
                   <TableRow key={group.id} {...stagger.itemProps(index)}>
                     <TableCell className="font-medium break-words whitespace-normal">
-                      <Link className="hover:underline" href={`/students?group=${group.id}`}>{group.name}</Link>
+                      <Link className="hover:underline" href={`/students?group=${group.id}`}>
+                        {group.name}
+                      </Link>
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{formatNumber(group.studentCount)}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatNumber(group.studentCount)}
+                    </TableCell>
                     <TableCell className="break-words whitespace-normal text-muted-foreground">
                       {group.formerNames.join(', ')}
                     </TableCell>
@@ -97,19 +103,13 @@ type GroupCardsProps = GroupsListProps & {
   stagger: ReturnType<typeof useEntranceStagger>;
 };
 
-/** Each group links to its filtered directory. The editing controls stay outside the link. */
 function GroupCards({ groups, groupRefs, stagger }: GroupCardsProps) {
   return (
     <ul aria-label={uk.groups.list} {...stagger.containerProps} className="group-grid">
       {groups.map((group, index) => {
         const ref = { id: group.id, name: group.name };
         return (
-          <li
-            key={group.id}
-            {...stagger.itemProps(index)}
-            className="group-card"
-            data-paper={index % 3}
-          >
+          <li key={group.id} {...stagger.itemProps(index)} className="group-card" data-paper={index % 3}>
             <Link href={`/students?group=${group.id}`} aria-label={uk.groups.openStudents(group.name)}>
               <PaperArt variant={index} />
               <span className="group-name">{group.name}</span>

@@ -13,7 +13,6 @@ vi.mock('@/app/login/actions', () => ({ logout: vi.fn() }));
 vi.mock('next/navigation', () => ({ usePathname: () => view.pathname }));
 vi.mock('@/lib/hooks/use-breakpoint', () => ({ useBreakpoint: () => view.breakpoint }));
 
-// Tooltips measure their trigger; jsdom has no ResizeObserver.
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
     observe() {}
@@ -147,7 +146,6 @@ describe('AppShell on medium screens (icon rail)', () => {
 });
 
 describe('AppShell on narrow screens (top bar and menu)', () => {
-  // The links are followed by the mocked router only; jsdom must not try a document navigation.
   const stopDocumentNavigation = (event: MouseEvent) => event.preventDefault();
   beforeEach(() => document.addEventListener('click', stopDocumentNavigation));
   afterEach(() => document.removeEventListener('click', stopDocumentNavigation));

@@ -65,7 +65,6 @@ function renderTable() {
   );
 }
 
-/** First cell text of every body row, in display order. */
 function names(): string[] {
   const [, body] = screen.getAllByRole('rowgroup');
   return within(body)
@@ -108,7 +107,6 @@ describe('DataTable', () => {
     const user = userEvent.setup();
     renderTable();
 
-    // Non-text columns start descending; a second click sorts ascending.
     await user.click(screen.getByRole('button', { name: 'Latest' }));
     expect(headerCell('Latest').getAttribute('aria-sort')).toBe('descending');
     await user.click(screen.getByRole('button', { name: 'Latest' }));
@@ -152,7 +150,6 @@ describe('DataTable', () => {
 
     await user.click(screen.getByRole('button', { name: 'Group' }));
     expect(onSortingChange).toHaveBeenCalledExactlyOnceWith([{ id: 'groupName', desc: false }]);
-    // The owner has not applied the change yet, so the order stays.
     expect(names()).toEqual(['Яковенко Ольга', 'Єрмак Ліна', 'Бондар Іван']);
 
     rerender(

@@ -1,12 +1,9 @@
-// Global setup of the `integration` Vitest project: builds a fresh schema in the test
-// database with the same migrator the build uses.
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
-/** Anything that can run a plain SQL statement: a pg Pool, Client or PoolClient. */
 export type Queryable = { query: (text: string) => Promise<pg.QueryResult> };
 
 export function getTestDatabaseUrl(): string {
@@ -21,7 +18,6 @@ export function getTestDatabaseUrl(): string {
   return url;
 }
 
-/** Runs scripts/migrate.mjs against the test database. */
 export function runMigrate(): void {
   execFileSync(process.execPath, ['scripts/migrate.mjs'], {
     cwd: ROOT,
@@ -30,7 +26,6 @@ export function runMigrate(): void {
   });
 }
 
-/** Empties every app table. The migrations journal lives in the `drizzle` schema and is kept. */
 export async function truncateAll(client: Queryable): Promise<void> {
   const { rows } = await client.query(
     "select tablename from pg_tables where schemaname = 'public' order by tablename",
@@ -40,6 +35,7 @@ export async function truncateAll(client: Queryable): Promise<void> {
   await client.query(`truncate table ${tables} restart identity cascade`);
 }
 
+// Скидаємо схему лише в тестовій базі
 export async function setup(): Promise<void> {
   const client = new pg.Client({ connectionString: getTestDatabaseUrl() });
   await client.connect();

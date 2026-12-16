@@ -1,11 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useEntranceStagger } from '@/lib/hooks/use-entrance-stagger';
+import { useEntranceStagger } from '@/lib/hooks/use-list-motion';
 import { MOTION } from '@/lib/motion';
-
-// Rows are staggered on the first render only: the stagger ends after 500 ms or at once when the
-// list's reset key changes, so it never replays (Requirement 23.4).
 
 beforeEach(() => {
   vi.useFakeTimers();

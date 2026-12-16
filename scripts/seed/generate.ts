@@ -1,4 +1,3 @@
-// Deterministic generation of the seed Submissions. Pure: the same data always gives the same output.
 import type { Answer } from '@/lib/db/schema';
 import { Q, type SeedData } from './data';
 
@@ -6,7 +5,6 @@ export const SEED = 20261201;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Small deterministic PRNG; returns floats in [0, 1). */
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -24,28 +22,19 @@ type Draft = {
   fullName: string | null;
   group: string | null;
   week: number;
-  /** Number used in the repository link. */
   author: number;
   submittedAt: number;
 };
 
-/**
- * Builds the seed Submissions in submission order: one per base identity (two or three for the
- * repeat Students), the typo variants and the Unmatched ones. Some Group Answers use a typed
- * variant of the Group name, never the first Answer of a Group, so each Group keeps its
- * canonical display name. `responseId = 'seed:' + n`.
- */
 export function generateSeedSubmissions(data: SeedData): SeedSubmission[] {
   const rand = mulberry32(SEED);
   const int = (min: number, max: number) => min + Math.floor(rand() * (max - min + 1));
   const pick = <T>(items: readonly T[]): T => items[int(0, items.length - 1)];
   const start = Date.parse(data.start);
 
-  /** A daytime moment, Monday to Friday, of the given week. */
   const timeInWeek = (week: number) =>
     start + (week - 1) * 7 * DAY_MS + int(0, 4) * DAY_MS + int(0, 12 * 60 - 1) * 60_000 + int(0, 59_999);
 
-  /** `count` different weeks, in ascending order. */
   const distinctWeeks = (count: number) => {
     const weeks = new Set<number>();
     while (weeks.size < count) weeks.add(int(1, data.weeks));
@@ -71,10 +60,8 @@ export function generateSeedSubmissions(data: SeedData): SeedSubmission[] {
 
   data.unmatched.forEach((u, i) => add(u.fullName, u.group, int(1, data.weeks), data.students.length + i + 1));
 
-  // Stable sort: equal timestamps keep their draft order.
   drafts.sort((a, b) => a.submittedAt - b.submittedAt);
 
-  // Every fourth Answer of a Group after the first three uses one of its typed variants in turn.
   const seenPerGroup = new Map<string, number>();
   const typedGroup = (group: string) => {
     const k = seenPerGroup.get(group) ?? 0;
@@ -93,7 +80,6 @@ export function generateSeedSubmissions(data: SeedData): SeedSubmission[] {
     for (const q of questions) {
       switch (q) {
         case Q.fullName:
-          // An unanswered question is not part of the Submission.
           if (draft.fullName !== null) answers.push({ q, a: draft.fullName });
           break;
         case Q.group:

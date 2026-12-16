@@ -17,7 +17,6 @@ export default defineConfig({
         test: {
           name: 'unit',
           environment: 'node',
-          // Component tests opt into jsdom with `// @vitest-environment jsdom`.
           include: ['tests/unit/**/*.test.{ts,tsx}'],
         },
       },
@@ -28,7 +27,6 @@ export default defineConfig({
           environment: 'node',
           include: ['tests/integration/**/*.test.ts'],
           fileParallelism: false,
-          // Fresh schema once per run (needs TEST_DATABASE_URL), then per-file hooks.
           globalSetup: ['tests/setup/db.ts'],
           setupFiles: ['tests/setup/integration.ts'],
         },

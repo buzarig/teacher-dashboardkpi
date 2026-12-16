@@ -1,11 +1,7 @@
-// Static content of the demo dataset (`npm run seed`). Seed data only: no logic.
-
-/** `gender` is the grammatical gender of the first name, matched by the patronymic. */
 export type SeedIdentity = { fullName: string; group: string; gender: 'f' | 'm' };
 
 export type SeedData = typeof SEED_DATA;
 
-/** Question titles of the seed Form. */
 export const Q = {
   fullName: 'ПІБ',
   group: 'Група',
@@ -16,7 +12,6 @@ export const Q = {
   tools: 'Використані інструменти',
 } as const;
 
-/** Monday of week 1, 09:00 in Kyiv. */
 const START = '2026-09-07T06:00:00.000Z';
 
 const GROUPS = {
@@ -34,28 +29,21 @@ export const SEED_DATA = {
     groupQuestion: Q.group,
   },
 
-  /** Week 1 starts here; one lab per week. */
   start: START,
   weeks: 10,
 
-  /** Questions of weeks 1–5. */
   questionsEarly: [Q.fullName, Q.group, Q.labNumber, Q.wentWell, Q.difficult],
-  /** Questions of weeks 6–10: a repository link and a checkbox question were added. */
   questionsLate: [Q.fullName, Q.group, Q.labNumber, Q.repository, Q.wentWell, Q.difficult, Q.tools],
-  /** The first week that uses `questionsLate`. */
   lateFromWeek: 6,
 
   groups: [GROUPS.it21, GROUPS.it22, GROUPS.kn31],
 
-  /** Typed variants of the Group names; each normalizes to its Group. */
   groupVariants: {
     [GROUPS.it21]: ['IT-21', 'іт 21'],
     [GROUPS.kn31]: ['КН31'],
   } as Record<string, readonly string[]>,
 
-  /** 60 base identities: 20 per Group. */
   students: [
-    // ІТ-21
     { fullName: 'Коваленко Марія Олександрівна', group: GROUPS.it21, gender: 'f' },
     { fullName: 'Шевченко Андрій Миколайович', group: GROUPS.it21, gender: 'm' },
     { fullName: 'Ґонта Олексій Петрович', group: GROUPS.it21, gender: 'm' },
@@ -76,7 +64,6 @@ export const SEED_DATA = {
     { fullName: 'Павленко Артем Валентинович', group: GROUPS.it21, gender: 'm' },
     { fullName: 'Ярошенко Ївга Степанівна', group: GROUPS.it21, gender: 'f' },
     { fullName: 'Захарченко Ігор Анатолійович', group: GROUPS.it21, gender: 'm' },
-    // ІТ-22
     { fullName: 'Бойко Катерина Василівна', group: GROUPS.it22, gender: 'f' },
     { fullName: 'Ковальчук Олег Романович', group: GROUPS.it22, gender: 'm' },
     { fullName: 'Ґудзь Валерія Ігорівна', group: GROUPS.it22, gender: 'f' },
@@ -97,7 +84,6 @@ export const SEED_DATA = {
     { fullName: 'Ступак Матвій Кирилович', group: GROUPS.it22, gender: 'm' },
     { fullName: 'Дорошенко Їсидора Михайлівна', group: GROUPS.it22, gender: 'f' },
     { fullName: 'Нестеренко Святослав Юрійович', group: GROUPS.it22, gender: 'm' },
-    // КН-31
     { fullName: 'Романюк Оксана Степанівна', group: GROUPS.kn31, gender: 'f' },
     { fullName: 'Клименко Віталій Петрович', group: GROUPS.kn31, gender: 'm' },
     { fullName: 'Ґалаґан Тетяна Іванівна', group: GROUPS.kn31, gender: 'f' },
@@ -120,32 +106,25 @@ export const SEED_DATA = {
     { fullName: 'Кондратенко-Ярошевська Олександра-Вікторія Святославівна', group: GROUPS.kn31, gender: 'f' },
   ] satisfies SeedIdentity[],
 
-  /** Indexes into `students`: these 12 submit 2 or 3 times, everyone else once. */
   repeatStudents: [0, 1, 4, 7, 12, 20, 24, 29, 35, 40, 45, 52],
 
-  /** Typo duplicates: each `variant` is submitted once next to its base identity, giving two Students. */
   typoPairs: [
-    // Latin "i" in the first name; names are not look-alike-mapped.
     {
       base: { fullName: 'Коваленко Марія Олександрівна', group: GROUPS.it21, gender: 'f' },
       variant: 'Коваленко Марiя Олександрівна',
     },
-    // Swapped order.
     {
       base: { fullName: 'Шевченко Андрій Миколайович', group: GROUPS.it21, gender: 'm' },
       variant: 'Андрій Миколайович Шевченко',
     },
-    // Patronymic missing; two Students because the seed Form is single mode.
     { base: { fullName: 'Ткаченко Ірина Петрівна', group: GROUPS.it21, gender: 'f' }, variant: 'Ткаченко Ірина' },
   ] satisfies { base: SeedIdentity; variant: string }[],
 
-  /** Two Unmatched Submissions: the full-name or the Group Answer is left empty. */
   unmatched: [
     { fullName: null, group: GROUPS.it22 },
     { fullName: 'Лук’яненко Петро Іванович', group: null },
   ] as { fullName: string | null; group: string | null }[],
 
-  /** Teacher Notes on three Students. */
   teacherNotes: [
     {
       student: { fullName: 'Коваленко Марія Олександрівна', group: GROUPS.it21 },

@@ -36,7 +36,6 @@ type AppShellProps = {
 
 type NavigationProps = Omit<AppShellProps, 'children' | 'lastSuccessAt'> & {
   variant: 'aside' | 'sheet';
-  /** Label tooltips on the rail items. */
   tooltips?: boolean;
   onNavigate?: (href: string) => void;
 };
@@ -90,7 +89,6 @@ function Navigation({ unmatchedCount, hasFormErrors, variant, tooltips = false, 
   );
 }
 
-/** Footer of the wide sidebar and the narrow menu. */
 function ShellFooter({ lastSuccessAt, className }: { lastSuccessAt: Date | null; className?: string }) {
   return (
     <div className={cn('flex flex-col gap-5 px-4 py-5', className)}>
@@ -106,7 +104,6 @@ function ShellFooter({ lastSuccessAt, className }: { lastSuccessAt: Date | null;
   );
 }
 
-/** Footer of the icon rail: every action of the sidebar footer as 44 × 44 controls. */
 function RailFooter({ lastSuccessAt }: { lastSuccessAt: Date | null }) {
   return (
     <div className="hidden flex-col items-center gap-2 border-t border-sidebar-border py-3 sm:max-lg:flex">
@@ -126,21 +123,15 @@ function RailFooter({ lastSuccessAt }: { lastSuccessAt: Date | null }) {
   );
 }
 
-/**
- * Authenticated layout (design 7.2): a full sidebar on wide screens, an icon rail on medium
- * screens and a top bar with a navigation menu on narrow screens.
- */
 export function AppShell({ lastSuccessAt, unmatchedCount, hasFormErrors, children }: AppShellProps) {
   const breakpoint = useBreakpoint();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
-  // The menu closed because a link was followed: focus goes to the page, not back to the menu button.
   const [closedByNavigation, setClosedByNavigation] = useState(false);
   const navigatingRef = useRef(false);
   const focusMainOnCloseRef = useRef(false);
   const mainRef = useRef<HTMLElement>(null);
 
-  // The menu exists only on narrow screens: it closes when the width reaches the rail or the sidebar.
   if (menuOpen && (breakpoint === 'medium' || breakpoint === 'wide')) setMenuOpen(false);
 
   useEffect(() => {

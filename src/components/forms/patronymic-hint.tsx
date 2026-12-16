@@ -13,17 +13,10 @@ import { uk } from '@/messages/uk';
 
 type PatronymicHintProps = {
   formId: string;
-  /** The stored Identity Fields; only the patronymic question changes on confirm. */
   config: StoredIdentityConfig;
-  /** The current patronymic question that holds no Identity Field role. */
   question: string;
 };
 
-/**
- * The "unused patronymic question" hint of design 10.9: informational, derived from stored data
- * on every render, with no dismiss control. Its action assigns the question as the patronymic
- * after the usual confirmation, which re-matches the Form's displayed names only.
- */
 export function PatronymicHint({ formId, config, question }: PatronymicHintProps) {
   const [count, setCount] = useState<number | null>(null);
   const [open, setOpen] = useState(false);

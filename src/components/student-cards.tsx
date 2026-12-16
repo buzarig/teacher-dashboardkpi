@@ -1,6 +1,9 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useId, useMemo } from 'react';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 import { StudentAvatar } from '@/components/student-avatar';
 import Link from 'next/link';
 import type { SortingState } from '@tanstack/react-table';
@@ -11,22 +14,17 @@ import {
   type StudentListRow,
 } from '@/lib/domain/studentList';
 import { formatDateTime, formatNumber } from '@/lib/format';
-import type { StaggerContainerProps, StaggerItemProps } from '@/lib/hooks/use-entrance-stagger';
+import type { StaggerContainerProps, StaggerItemProps } from '@/lib/hooks/use-list-motion';
 import { uk } from '@/messages/uk';
 
 type Comparator = (a: StudentListRow, b: StudentListRow) => number;
 
-/** The table's comparators by column ID (design 7.3), so cards and table sort alike. */
 const COMPARATORS: Record<string, Comparator> = {
   fullName: (a, b) => compareUkText(a.fullName, b.fullName),
   groupName: compareGroupThenName,
   latestSubmittedAt: (a, b) => compareTimestampNullsLast(a.latestSubmittedAt, b.latestSubmittedAt),
 };
 
-/**
- * Orders the rows as the table does for the same sorting: each entry in turn, a descending entry
- * reversed, Students without a Submission last in both directions, ties in the given order.
- */
 function sortStudents(rows: readonly StudentListRow[], sorting: SortingState): StudentListRow[] {
   return [...rows].sort((a, b) => {
     for (const { id, desc } of sorting) {
@@ -34,7 +32,9 @@ function sortStudents(rows: readonly StudentListRow[], sorting: SortingState): S
       if (!compare) continue;
       const result = compare(a, b);
       if (result === 0) continue;
-      const missing = id === 'latestSubmittedAt' && (a.latestSubmittedAt === null || b.latestSubmittedAt === null);
+      // Студенти без подань завжди в кінці
+      const missing =
+        id === 'latestSubmittedAt' && (a.latestSubmittedAt === null || b.latestSubmittedAt === null);
       return desc && !missing ? -result : result;
     }
     return 0;
@@ -44,14 +44,12 @@ function sortStudents(rows: readonly StudentListRow[], sorting: SortingState): S
 type StudentCardsProps = {
   students: StudentListRow[];
   sorting: SortingState;
-  /** First-render stagger of the cards (`useEntranceStagger`). */
   stagger: {
     containerProps: StaggerContainerProps;
     itemProps: (index: number) => StaggerItemProps;
   };
 };
 
-/** The Student list on narrow screens (Requirement 26.1): each card is one link to the Dossier. */
 export function StudentCards({ students, sorting, stagger }: StudentCardsProps) {
   const sorted = useMemo(() => sortStudents(students, sorting), [students, sorting]);
 
@@ -64,8 +62,9 @@ export function StudentCards({ students, sorting, stagger }: StudentCardsProps) 
           {...stagger.itemProps(index)}
           className="relative flex flex-col gap-1 rounded-lg border bg-card p-4 pl-16 transition-colors hover:bg-accent has-[a:focus-visible]:outline-2 has-[a:focus-visible]:-outline-offset-2 has-[a:focus-visible]:outline-ring"
         >
-          <div className="absolute top-4 left-4"><StudentAvatar name={student.fullName} /></div>
-          {/* The link covers the whole card, so the card is one target named by the full name. */}
+          <div className="absolute top-4 left-4">
+            <StudentAvatar name={student.fullName} />
+          </div>
           <Link
             href={`/students/${student.id}`}
             className="font-medium wrap-anywhere after:absolute after:inset-0 focus-visible:outline-none"
@@ -87,5 +86,56 @@ export function StudentCards({ students, sorting, stagger }: StudentCardsProps) 
         </li>
       ))}
     </ul>
+  );
+}
+
+const SORT_OPTIONS = {
+  fullNameAsc: { id: 'fullName', desc: false },
+  fullNameDesc: { id: 'fullName', desc: true },
+  groupAsc: { id: 'groupName', desc: false },
+  groupDesc: { id: 'groupName', desc: true },
+  latestDesc: { id: 'latestSubmittedAt', desc: true },
+  latestAsc: { id: 'latestSubmittedAt', desc: false },
+} as const;
+
+type SortOption = keyof typeof SORT_OPTIONS;
+
+const OPTIONS = Object.keys(SORT_OPTIONS) as SortOption[];
+
+function optionOf(sorting: SortingState): SortOption | '' {
+  if (sorting.length !== 1) return '';
+  const { id, desc } = sorting[0]!;
+  return OPTIONS.find((option) => SORT_OPTIONS[option].id === id && SORT_OPTIONS[option].desc === desc) ?? '';
+}
+
+type StudentSortSelectProps = {
+  sorting: SortingState;
+  onSortingChange: (sorting: SortingState) => void;
+  className?: string;
+};
+
+export function StudentSortSelect({ sorting, onSortingChange, className }: StudentSortSelectProps) {
+  const id = useId();
+  return (
+    <div className={cn('flex min-w-0 flex-col', className)}>
+      <Label htmlFor={id} className="sr-only">
+        {uk.students.sort.label}
+      </Label>
+      <Select
+        value={optionOf(sorting)}
+        onValueChange={(value) => onSortingChange([{ ...SORT_OPTIONS[value as SortOption] }])}
+      >
+        <SelectTrigger id={id} className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {OPTIONS.map((option) => (
+            <SelectItem key={option} value={option}>
+              {uk.students.sort[option]}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   );
 }

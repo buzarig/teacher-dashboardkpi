@@ -3,9 +3,6 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// Every user-visible string lives in src/messages/uk.ts (Requirement 17.2).
-// The two domain files hold matching data that is never rendered.
-
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const SRC = join(ROOT, 'src');
 
@@ -26,10 +23,6 @@ function listSourceFiles(dir: string): string[] {
   return files;
 }
 
-/**
- * Removes `//` and `/* *\/` comments while keeping string and template literals
- * intact. Newlines are preserved so line numbers stay correct.
- */
 function stripComments(source: string): string {
   let out = '';
   let i = 0;
@@ -46,7 +39,6 @@ function stripComments(source: string): string {
         i += 2;
         continue;
       }
-      // Plain string literals cannot span lines; resetting limits the damage of a misread quote.
       if (ch === quote || (ch === '\n' && quote !== '`')) {
         quote = null;
       }

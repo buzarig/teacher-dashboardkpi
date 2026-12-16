@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ChevronLeftIcon, FileTextIcon } from 'lucide-react';
 import { DossierFormSection } from '@/components/dossier-form-section';
-import { EmptyState } from '@/components/empty-state';
+import { EmptyState } from '@/components/page-layout';
 import { MergeDialog } from '@/components/merge-dialog';
 import { TeacherNoteEditor } from '@/components/teacher-note-editor';
 import { requireSession } from '@/lib/auth/dal';
@@ -11,10 +11,6 @@ import { formatNumber } from '@/lib/format';
 import { getDossier, listStudentsForList } from '@/lib/services/queries';
 import { uk } from '@/messages/uk';
 
-/**
- * The Dossier (design 10.3 `/students/[id]`, 12.8): the Student's header, the Teacher Note and
- * one read-only section per Form. Nothing here edits, deletes or hides a Submission (Requirement 13.5).
- */
 export default async function DossierPage({ params }: { params: Promise<{ studentId: string }> }) {
   await requireSession();
   const { studentId } = await params;

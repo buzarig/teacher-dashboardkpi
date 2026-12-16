@@ -1,19 +1,14 @@
 import { normalizeTitle } from '@/lib/domain/normalize';
 
-// Identity Field auto-detection from question titles.
-// The Cyrillic keywords below are matching data, never rendered.
-
 export type IdentityConfig = {
   nameMode: 'single' | 'split';
   fullNameQuestion: string | null;
   surnameQuestion: string | null;
   firstNameQuestion: string | null;
-  /** Split mode only; shown in the full name, never compared. Absent = unset, so older configs stay valid. */
   patronymicQuestion?: string | null;
   groupQuestion: string | null;
 };
 
-/** What the database returns and the settings schema outputs: every field present. */
 export type StoredIdentityConfig = Required<IdentityConfig>;
 
 export type DetectionResult = {
@@ -26,7 +21,6 @@ export type DetectionResult = {
 
 type Keywords = { tokens: readonly string[]; phrases: readonly string[] };
 
-/** Keywords in normalized form (see normalizeTitle): lower case, apostrophes unified, punctuation removed. */
 const FULL_NAME: Keywords = {
   tokens: ['піб', 'пиб', 'фіо', 'фио'],
   phrases: [
@@ -34,7 +28,6 @@ const FULL_NAME: Keywords = {
     "прізвище та ім'я",
     "ім'я і прізвище",
     "прізвище і ім'я",
-    // Also covers "прізвище, ім'я": the comma is removed by normalization.
     "прізвище ім'я",
     "ім'я прізвище",
     "повне ім'я",
@@ -52,13 +45,11 @@ const SURNAME: Keywords = {
   phrases: ['last name'],
 };
 
-/** "name" alone is deliberately not a first-name keyword. */
 const FIRST_NAME: Keywords = {
   tokens: ["ім'я", 'імя', 'имя'],
   phrases: ['first name'],
 };
 
-/** A title containing one of these is never a first-name match ("по-батькові" normalizes to "по батькові"). */
 const PATRONYMIC: Keywords = {
   tokens: ['отчество', 'patronymic'],
   phrases: ['по батькові'],
@@ -108,7 +99,9 @@ function detectName(flags: readonly Flags[]): DetectionResult['name'] {
   const surname = flags.find((f) => f.isSurname);
   const firstName = flags.find((f) => f.isFirst && f.title !== surname?.title);
   if (surname && firstName) {
-    const patronymic = flags.find((f) => f.isPatronymic && f.title !== surname.title && f.title !== firstName.title);
+    const patronymic = flags.find(
+      (f) => f.isPatronymic && f.title !== surname.title && f.title !== firstName.title,
+    );
     return {
       mode: 'split',
       surname: surname.title,
@@ -126,21 +119,15 @@ function detectName(flags: readonly Flags[]): DetectionResult['name'] {
 function nameQuestions(name: DetectionResult['name']): string[] {
   if (name === null) return [];
   if (name.mode === 'single') return [name.question];
-  return name.patronymic === null ? [name.surname, name.firstName] : [name.surname, name.firstName, name.patronymic];
+  return name.patronymic === null
+    ? [name.surname, name.firstName]
+    : [name.surname, name.firstName, name.patronymic];
 }
 
-/** A title with a patronymic keyword that is neither a full-name nor a surname match. */
 export function isPatronymicMatch(title: string): boolean {
   return flagTitle(title).isPatronymic;
 }
 
-/**
- * Guesses the full-name and Group questions from question titles in Form order.
- * In split mode the patronymic question is guessed too; single mode never gets one.
- * Titles in `exclude` are dropped before any role is considered, so they are never
- * used for the name or the Group. A title used by the name, or matching the
- * patronymic, is never used for the Group.
- */
 export function detectIdentityFields(
   questionTitles: readonly string[],
   exclude: ReadonlySet<string> = new Set<string>(),
@@ -152,4 +139,31 @@ export function detectIdentityFields(
   const group = flags.find((f) => f.isGroup && !f.isPatronymic && !used.includes(f.title));
 
   return { name, group: group?.title ?? null };
+}
+
+export function hasNameFields(config: IdentityConfig): boolean {
+  if (config.nameMode === 'single') return config.fullNameQuestion !== null;
+  return config.surnameQuestion !== null && config.firstNameQuestion !== null;
+}
+
+export function detectedNameFields(name: DetectionResult['name']) {
+  if (name?.mode === 'split') {
+    return {
+      nameMode: 'split' as const,
+      fullNameQuestion: null,
+      surnameQuestion: name.surname,
+      firstNameQuestion: name.firstName,
+      patronymicQuestion: name.patronymic,
+      nameDetectedPartial: false,
+    };
+  }
+
+  return {
+    nameMode: 'single' as const,
+    fullNameQuestion: name?.question ?? null,
+    surnameQuestion: null,
+    firstNameQuestion: null,
+    patronymicQuestion: null,
+    nameDetectedPartial: name?.partial ?? false,
+  };
 }

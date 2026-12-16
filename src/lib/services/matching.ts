@@ -13,7 +13,6 @@ import { readIdentity, type IdentityRead } from '@/lib/domain/identity';
 import { normalizeName } from '@/lib/domain/normalize';
 import { recomputeDisplayNames } from '@/lib/services/displayNames';
 
-/** What the resolver needs of a read identity: the keys and the display texts to create rows with. */
 type ResolvableIdentity = Pick<
   Extract<IdentityRead, { ok: true }>,
   'nameKey' | 'baseNameDisplay' | 'groupKey' | 'groupDisplay'
@@ -22,24 +21,16 @@ type ResolvableIdentity = Pick<
 type ResolveOptions = { isSeed?: boolean };
 
 type ResolveStudentOptions = ResolveOptions & {
-  /** Also find a Student of the Group whose displayed full name normalizes to the identity key. */
   matchDisplayName?: boolean;
 };
 
-/**
- * Resolves read identities to Groups and Students within one transaction, applying Aliases and
- * creating rows when nothing matches. Lookups and creations are cached for the life of the
- * resolver, so a batch costs one query per distinct key. Create one per transaction, and only
- * inside the identity lock: the resolver relies on it to keep keys unique and Aliases disjoint.
- * It reads Aliases but never creates them.
- */
+// Кеш діє в межах однієї транзакції
 export class IdentityResolver {
   private readonly groupIds = new Map<string, string>();
   private readonly studentIds = new Map<string, string>();
 
   constructor(private readonly tx: Tx) {}
 
-  /** group_aliases → groups → create (display name = groupDisplay). */
   async resolveGroup(groupKey: string, groupDisplay: string, opts?: ResolveOptions): Promise<string> {
     const cached = this.groupIds.get(groupKey);
     if (cached !== undefined) return cached;
@@ -53,11 +44,6 @@ export class IdentityResolver {
     return groupId;
   }
 
-  /**
-   * Group → own key (groupId, nameKey) in students → student_aliases → only with
-   * `matchDisplayName`: a Student of the Group whose displayed full name normalizes to the key →
-   * create (full name = base).
-   */
   async resolveStudent(
     identity: ResolvableIdentity,
     opts?: ResolveStudentOptions,
@@ -74,7 +60,6 @@ export class IdentityResolver {
       (await this.findStudent(groupId, identity.nameKey)) ??
       (await this.findStudentAlias(groupId, identity.nameKey));
     if (studentId === null && opts?.matchDisplayName === true) {
-      // Not cached: a lookup without the option must not find a Student by its displayed name.
       const byDisplayName = await this.findStudentByDisplayName(groupId, identity.nameKey);
       if (byDisplayName !== null) return { studentId: byDisplayName, created: false };
     }
@@ -127,12 +112,6 @@ export class IdentityResolver {
     return row?.studentId ?? null;
   }
 
-  /**
-   * The first Student of the Group, oldest first, whose displayed full name normalizes to the key.
-   * Two such Students can exist only across single-mode and split-mode Forms; the oldest wins so
-   * the result is deterministic. The comparison uses the shared normalizer in application code;
-   * a Group has tens of Students.
-   */
   private async findStudentByDisplayName(groupId: string, nameKey: string): Promise<string | null> {
     const rows = await this.tx
       .select({ id: students.id, fullName: students.fullName })
@@ -142,10 +121,6 @@ export class IdentityResolver {
     return rows.find((row) => normalizeName(row.fullName) === nameKey)?.id ?? null;
   }
 
-  /**
-   * A new Student's full name and base full name are both the base name of the identity; a
-   * patronymic is added only by recomputeDisplayNames.
-   */
   private async createStudent(groupId: string, identity: ResolvableIdentity, isSeed: boolean): Promise<string> {
     const [row] = await this.tx
       .insert(students)
@@ -169,10 +144,6 @@ export type RematchResult = {
   removedStudents: number;
 };
 
-/**
- * `full` matches every Submission again; `displayNames` keeps every assignment and only recomputes
- * the displayed full names of the Form's Students (a change of the patronymic question alone).
- */
 export type RematchScope = 'full' | 'displayNames';
 
 type SubmissionAssignment = {
@@ -182,10 +153,8 @@ type SubmissionAssignment = {
   unmatchedReason: 'identity_fields_unset' | 'identity_answer_empty' | null;
 };
 
-/** Bulk updates are sent in chunks of this many rows. */
 const REMATCH_CHUNK_SIZE = 500;
 
-/** Writes new assignments with one `UPDATE … FROM (VALUES …)` per chunk. */
 async function applyAssignments(tx: Tx, rows: readonly SubmissionAssignment[]): Promise<void> {
   for (let start = 0; start < rows.length; start += REMATCH_CHUNK_SIZE) {
     const chunk = rows.slice(start, start + REMATCH_CHUNK_SIZE);
@@ -205,25 +174,11 @@ async function applyAssignments(tx: Tx, rows: readonly SubmissionAssignment[]): 
   }
 }
 
-/**
- * Re-matches every Submission of a Form with its current Identity Fields (design 6.4). A
- * readable Submission is matched automatically, Aliases included, which replaces a manual
- * assignment. An unreadable one keeps a manual assignment and otherwise becomes Unmatched with
- * its reason. Students that were assigned before and are left with no Submissions and no Teacher
- * Note are removed, with their Aliases; Groups are never removed. The displayed full names of the
- * Students assigned before or after are then recomputed.
- *
- * With scope `displayNames` no Submission, Student, Alias or Teacher Note changes: only the
- * displayed full names of the Students with a Submission of the Form are recomputed.
- *
- * Runs in the caller's transaction, which must hold the identity lock.
- */
 export async function rematchForm(
   tx: Tx,
   formId: string,
   opts?: { scope?: RematchScope },
 ): Promise<RematchResult> {
-  // 1. The Form config and all its Submissions.
   const [cfg] = await tx
     .select({
       nameMode: forms.nameMode,
@@ -250,10 +205,8 @@ export async function rematchForm(
     .from(submissions)
     .where(eq(submissions.formId, formId));
 
-  // 2. Students assigned before the re-match, for the orphan cleanup.
   const touched = new Set(rows.map((row) => row.studentId).filter((id): id is string => id !== null));
 
-  // 3. Match each Submission again.
   const resolver = new IdentityResolver(tx);
   const counts = { matched: 0, unmatched: 0, keptManual: 0 };
   const changed: SubmissionAssignment[] = [];
@@ -287,7 +240,7 @@ export async function rematchForm(
 
   await applyAssignments(tx, changed);
 
-  // 4. Orphan cleanup: Aliases go by cascade; Groups are kept even when empty.
+  // Зберігаємо студентів із нотатками
   let removedStudents = 0;
   if (touched.size > 0) {
     const removed = await tx
@@ -303,13 +256,11 @@ export async function rematchForm(
     removedStudents = removed.length;
   }
 
-  // 5. Displayed full names of the Students assigned before or after; removed ones are skipped.
   await recomputeDisplayNames(tx, [...touched, ...assignedAfter]);
 
   return { total: rows.length, ...counts, removedStudents };
 }
 
-/** The `displayNames` scope of rematchForm: no assignment changes, only displayed names. */
 async function recomputeFormDisplayNames(tx: Tx, formId: string): Promise<RematchResult> {
   const rows = await tx
     .select({ id: submissions.id, studentId: submissions.studentId })

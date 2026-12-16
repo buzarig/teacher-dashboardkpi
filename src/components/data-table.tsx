@@ -22,22 +22,19 @@ import {
   compareTimestampNullsLast,
   compareUkText,
 } from '@/lib/domain/studentList';
-import type { StaggerContainerProps, StaggerItemProps } from '@/lib/hooks/use-entrance-stagger';
+import type { StaggerContainerProps, StaggerItemProps } from '@/lib/hooks/use-list-motion';
 
 type AnyRowSortFn = SortFn<TableFeatures, RowData>;
 
-/** Ukrainian collation on the column's text value. */
 const ukText: AnyRowSortFn = (a, b, colId) =>
   compareUkText(a.getValue<string>(colId), b.getValue<string>(colId));
 
-/** Ukrainian collation on the Group column, then on the `fullName` column. */
 const groupThenName: AnyRowSortFn = (a, b, colId) =>
   compareGroupThenName(
     { groupName: a.getValue<string>(colId), fullName: a.getValue<string>('fullName') },
     { groupName: b.getValue<string>(colId), fullName: b.getValue<string>('fullName') },
   );
 
-/** Numeric on epoch ms; a null timestamp sorts after every value. */
 const timestamp: AnyRowSortFn = (a, b, colId) =>
   compareTimestampNullsLast(a.getValue<Date | null>(colId), b.getValue<Date | null>(colId));
 
@@ -50,19 +47,14 @@ const features = tableFeatures({
 export type DataTableFeatures = typeof features;
 
 type DataTableProps<TData extends RowData> = {
-  // Columns carry different value types; the table library types such arrays the same way.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   columns: ColumnDef<DataTableFeatures, TData, any>[];
   data: TData[];
-  /** Sorting of an uncontrolled table; ignored when `sorting` is given. */
   initialSorting?: SortingState;
-  /** Sorting of a controlled table; the owner keeps it in step through `onSortingChange`. */
   sorting?: SortingState;
   onSortingChange?: (sorting: SortingState) => void;
   getRowHref: (row: TData) => string;
-  /** Accessible name of the table's scrollable region. */
   label?: string;
-  /** First-render stagger of the body rows (`useEntranceStagger`). */
   stagger?: {
     containerProps: StaggerContainerProps;
     itemProps: (index: number) => StaggerItemProps;
@@ -72,7 +64,6 @@ type DataTableProps<TData extends RowData> = {
 const sortIcons = { asc: ArrowUpIcon, desc: ArrowDownIcon } as const;
 const ariaSort = { asc: 'ascending', desc: 'descending' } as const;
 
-/** Sortable table whose rows open a page (design 10.4). Filtering happens before `data`. */
 export function DataTable<TData extends RowData>({
   columns,
   data,
@@ -97,7 +88,6 @@ export function DataTable<TData extends RowData>({
   });
 
   function onRowClick(event: MouseEvent<HTMLTableRowElement>, href: string) {
-    // A link inside the row navigates on its own.
     if ((event.target as HTMLElement).closest('a')) return;
     router.push(href);
   }
@@ -108,7 +98,6 @@ export function DataTable<TData extends RowData>({
     router.push(href);
   }
 
-  // The Table primitive wraps the table in an `overflow-x-auto` container.
   return (
     <Table label={label}>
       <TableHeader>

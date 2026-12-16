@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Answer } from '@/lib/db/schema';
-import { identityFieldOptions, titlesInFirstAppearanceOrder } from '@/lib/domain/titles';
+import { identityFieldOptions, titlesInFirstAppearanceOrder } from '@/lib/domain/normalize';
 
 const sub = (iso: string, titles: string[]) => ({
   submittedAt: new Date(iso),

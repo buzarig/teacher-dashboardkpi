@@ -16,10 +16,6 @@ const RECOMPUTE_MS = 30_000;
 const linkClass =
   'inline-flex min-h-6 w-fit max-sm:min-h-11 items-center rounded-sm text-primary underline underline-offset-4 transition-colors hover:text-primary/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
-/**
- * Sync health in the navigation footer (design 10.3, Requirement 5.2–5.5). `compact` is the icon
- * button with a popover for the icon rail (design 7.2, Requirement 25.4).
- */
 export function SyncHealth({
   lastSuccessAt,
   variant = 'full',
@@ -66,7 +62,6 @@ export function SyncHealth({
                 type="button"
                 className="cursor-default rounded-sm text-left max-sm:min-h-11 tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
-                {/* The client clock may differ slightly from the server render. */}
                 <time dateTime={lastSuccessAt.toISOString()} suppressHydrationWarning>
                   {uk.sync.lastSync(formatRelativeSince(now, lastSuccessAt))}
                 </time>
@@ -88,7 +83,6 @@ export function SyncHealth({
   );
 }
 
-/** 44 × 44 icon button named by the current status; the popover holds the full panel. */
 function CompactSyncHealth({ lastSuccessAt, now }: { lastSuccessAt: Date | null; now: Date }) {
   const state = syncHealthState(lastSuccessAt, now);
   const never = lastSuccessAt === null || state.kind === 'never';

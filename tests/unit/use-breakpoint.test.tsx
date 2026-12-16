@@ -3,10 +3,6 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useBreakpoint } from '@/lib/hooks/use-breakpoint';
 
-// The layout width class follows the viewport live: narrow below 40rem, medium below 64rem, wide
-// from 64rem (design 7.1, Requirement 25.6).
-
-/** A matchMedia stub whose width can be changed and announced to the listeners. */
 function stubWidth(initialPx: number) {
   let width = initialPx;
   const listeners = new Set<() => void>();

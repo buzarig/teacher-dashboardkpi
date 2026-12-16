@@ -1,7 +1,5 @@
 import { uk } from '@/messages/uk';
 
-// Dates, times and numbers use the uk-UA locale; times are shown in Europe/Kyiv (Requirement 17.4).
-
 const TIME_ZONE = 'Europe/Kyiv';
 
 const dateTimeFormat = new Intl.DateTimeFormat('uk-UA', {
@@ -32,7 +30,6 @@ export function formatNumber(n: number): string {
   return numberFormat.format(n);
 }
 
-/** Ukrainian relative time, values rounded down (Req 5.2). Strings come from uk.relative. */
 export function formatRelativeSince(now: Date, then: Date): string {
   const d = Math.max(0, now.getTime() - then.getTime());
   if (d < MINUTE) {
@@ -47,7 +44,6 @@ export function formatRelativeSince(now: Date, then: Date): string {
   return uk.relative.days(Math.floor(d / DAY));
 }
 
-/** The Kyiv calendar date of `date` as `YYYY-MM-DD`. */
 export function kyivDateStamp(date: Date): string {
   const parts = kyivDateParts.formatToParts(date);
   const get = (type: Intl.DateTimeFormatPartTypes): string =>

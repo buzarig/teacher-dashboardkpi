@@ -2,14 +2,9 @@ import type { Answer } from '@/lib/db/schema';
 import { answerDisplay } from '@/lib/domain/normalize';
 
 type AnswersListProps = {
-  /** The Answers of one Submission, in the order received. */
   answers: readonly Answer[];
 };
 
-/**
- * The Answers of one Submission as a description list: exactly the questions present in that
- * Submission, in the order received (Requirement 13.4). Multi-value Answers are joined with "; ".
- */
 export function AnswersList({ answers }: AnswersListProps) {
   return (
     <dl className="flex flex-col gap-3">

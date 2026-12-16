@@ -22,7 +22,6 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-/** Inserts a session row directly with the given expiry and returns its signed cookie value. */
 async function insertSessionRow(expiresAt: Date): Promise<string> {
   const token = randomBytes(32);
   await db.insert(sessions).values({

@@ -5,10 +5,6 @@ import { uk } from '@/messages/uk';
 
 type SyncError = NonNullable<FormListItem['error']>;
 
-/**
- * The latest Sync error of a Form with its time and technical message (Requirement 5.6, 5.7).
- * "Cannot open the Form" is explained in Ukrainian; any other kind gets a general message.
- */
 export function SyncErrorPanel({ error }: { error: SyncError }) {
   const explanation =
     error.kind === 'cannot_open_form' ? uk.forms.syncErrors.cannotOpenForm : uk.forms.syncErrors.general;

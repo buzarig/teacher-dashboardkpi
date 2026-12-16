@@ -22,11 +22,9 @@ const assignByIdentityInput = z.object({
 function revalidate(): void {
   revalidatePath('/unmatched');
   revalidatePath('/students');
-  // The navigation shows the number of Unmatched Submissions (Requirement 10.3).
   revalidatePath('/', 'layout');
 }
 
-/** Assigns an Unmatched Submission to an existing Student by hand (Requirement 10.4). */
 export async function assignToStudentAction(
   submissionId: string,
   studentId: string,
@@ -45,10 +43,6 @@ export async function assignToStudentAction(
   }
 }
 
-/**
- * Assigns an Unmatched Submission by a typed full name and Group; Aliases apply and a missing
- * Student or Group is created (Requirement 10.5, 9.6).
- */
 export async function assignByIdentityAction(
   submissionId: string,
   fullName: string,

@@ -3,19 +3,11 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
-/**
- * Loads apps-script/Sync.gs into a node:vm context with fake Google services
- * (FormApp, UrlFetchApp, PropertiesService, LockService, ScriptApp, Utilities),
- * a captured console and a scripted clock.
- */
-
 const SCRIPT_PATH = fileURLToPath(new URL('../../../apps-script/Sync.gs', import.meta.url));
 
 export const VALID_SECRET = 's'.repeat(40);
 export const VALID_APP_URL = 'https://dashboard.example.com';
 export const START_TIME = Date.parse('2026-12-01T10:00:00.000Z');
-
-// ---------- Fake Forms ----------
 
 export interface FakeItem {
   getId(): number;
@@ -72,7 +64,6 @@ export interface FakeForm {
   title: string;
   items: FakeItem[];
   responses: FakeResponse[];
-  /** When set, getResponses throws this error. */
   readError: Error | null;
   getTitle(): string;
   getItems(): FakeItem[];
@@ -97,15 +88,12 @@ export function fakeForm(title: string, items: FakeItem[], responses: FakeRespon
   return form;
 }
 
-// ---------- Fake HTTP ----------
-
 export interface FetchCall {
   url: string;
   method: string;
   path: string;
   headers: Record<string, string>;
   params: Record<string, unknown>;
-  /** Parsed JSON payload, or undefined when the request had none. */
   body: unknown;
 }
 
@@ -114,7 +102,6 @@ export interface ScriptedReply {
   body?: unknown;
 }
 
-/** Returns the reply for a request, or throws to simulate a network, DNS or timeout failure. */
 export type Responder = (call: FetchCall) => ScriptedReply;
 
 export interface ServerForm {
@@ -127,11 +114,9 @@ export interface ServerForm {
 export interface ServerOptions {
   batchSize?: number;
   overlapSeconds?: number;
-  /** Optional override; return undefined to fall back to the default reply. */
   override?: (call: FetchCall) => ScriptedReply | undefined;
 }
 
-/** A responder that behaves like the app's Sync API for the given Connected Forms. */
 export function syncServer(forms: ServerForm[], options: ServerOptions = {}): Responder {
   return (call) => {
     const overridden = options.override?.(call);
@@ -177,8 +162,6 @@ export function syncServer(forms: ServerForm[], options: ServerOptions = {}): Re
   };
 }
 
-// ---------- Harness ----------
-
 type ScriptFunction = (...args: unknown[]) => unknown;
 
 export interface LogLine {
@@ -193,24 +176,17 @@ export interface FakeTrigger {
 
 export interface HarnessOptions {
   now?: number;
-  /** Initial Script Properties; APP_URL and SYNC_SECRET default to valid values. */
   properties?: Record<string, string>;
   responder?: Responder;
 }
 
 export interface Harness {
-  /** Calls a top-level function of Sync.gs by name. */
   call<T = unknown>(name: string, ...args: unknown[]): T;
-  /** Evaluates an expression (e.g. a constant) inside the script context. */
   evaluate<T = unknown>(expression: string): T;
   clock: { now: number; set(ms: number): void; advance(ms: number): void };
-  /** Form ID → Form, or an Error that FormApp.openById throws. A missing ID also throws. */
   forms: Map<string, FakeForm | Error>;
-  /** Every FormApp.openById call, by Form ID. */
   openCalls: string[];
-  /** Script Properties. */
   properties: Map<string, string>;
-  /** Parsed JSON value of a Script Property, or undefined. */
   storedJson<T = unknown>(key: string): T | undefined;
   fetches: FetchCall[];
   setResponder(responder: Responder): void;

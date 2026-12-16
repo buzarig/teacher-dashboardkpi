@@ -21,7 +21,6 @@ import {
 
 type ThemeContextValue = {
   choice: ThemeChoice;
-  /** Null until mounted, so nothing theme-dependent renders during hydration. */
   resolved: ResolvedTheme | null;
   setChoice: (choice: ThemeChoice) => void;
 };
@@ -39,8 +38,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     () => false,
   );
 
-  // Re-applies the class after a development remount resets the <html> attributes.
-  // Reads the environment directly, never the server snapshot.
   useLayoutEffect(() => {
     applyResolvedTheme(resolveTheme(getThemeChoice(), getPrefersDark()));
   }, []);

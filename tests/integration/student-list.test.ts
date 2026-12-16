@@ -23,7 +23,6 @@ describe('listStudentsForList', () => {
       submittedAt: new Date('2026-11-01T08:00:00Z'),
     });
     await insertSubmission({ formId: formB.id, studentId: student.id, submittedAt: latest });
-    // Unmatched Submissions, one of them newer than every matched one.
     await insertSubmission({ formId: formA.id, submittedAt: new Date('2026-12-02T10:00:00Z') });
     await insertSubmission({ formId: formB.id });
 

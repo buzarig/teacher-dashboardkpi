@@ -12,7 +12,6 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-/** Flips one character of a base64url string to a different valid character. */
 function flip(part: string, index = 0): string {
   const c = part[index] === 'A' ? 'B' : 'A';
   return part.slice(0, index) + c + part.slice(index + 1);

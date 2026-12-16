@@ -13,27 +13,13 @@ type NavLinkProps = {
   href: string;
   icon: LucideIcon;
   label: string;
-  /** Visually hidden text completing the accessible name (for example the Unmatched count). */
   labelSuffix?: string;
-  /** Badge or indicator shown after the label; at the icon's corner in the rail. */
   children?: ReactNode;
-  /**
-   * `aside`: full sidebar item on wide, 44 × 44 icon item with a sr-only label on medium.
-   * `sheet`: narrow menu item, 44 px tall.
-   */
   variant?: 'aside' | 'sheet';
-  /**
-   * `aside` only: the item is wrapped in a label tooltip, shown on hover and focus while this is
-   * true (the rail) and kept closed while false. Left out, the item has no tooltip.
-   */
   tooltip?: boolean;
   onNavigate?: () => void;
 };
 
-/**
- * A navigation item. The current section is marked with `aria-current`, a bolder label and
- * an indicator (a pill with a bar at its leading edge) that moves between items on navigation.
- */
 export function NavLink({
   href,
   icon: Icon,

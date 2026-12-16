@@ -24,7 +24,6 @@ import { assertAliasInvariant } from './helpers/invariants';
 
 const QUESTIONS = ['ПІБ', 'Група', 'Студент', 'Клас', 'Прізвище', "Ім'я"];
 
-/** Single-question name «ПІБ» and Group «Група». */
 const CONFIG = {
   nameMode: 'single',
   fullNameQuestion: 'ПІБ',
@@ -33,7 +32,6 @@ const CONFIG = {
   groupQuestion: 'Група',
 } as const;
 
-/** Answers to every question of QUESTIONS, with the identity under both the standard and the alternative titles. */
 function answers(fullName: string, group: string, alt: { fullName?: string; group?: string } = {}): Answer[] {
   return [
     { q: 'ПІБ', a: fullName },
@@ -62,7 +60,6 @@ async function studentRows() {
   return db.select().from(students).orderBy(asc(students.normalizedName));
 }
 
-/** Everything a re-match may change, for "nothing changed" comparisons. */
 async function snapshot() {
   return {
     forms: await db.select().from(forms).orderBy(asc(forms.id)),
@@ -91,7 +88,6 @@ describe('rematchForm through updateIdentityFields', () => {
       assignment: 'manual',
     });
 
-    // «Студент» and «Клас» are empty in this Submission.
     const result = await updateIdentityFields(form.id, { ...CONFIG, fullNameQuestion: 'Студент', groupQuestion: 'Клас' });
 
     expect(result).toEqual({ total: 1, matched: 0, unmatched: 0, keptManual: 1, removedStudents: 0 });
@@ -131,7 +127,6 @@ describe('rematchForm through updateIdentityFields', () => {
       .insert(studentAliases)
       .values({ groupId: group.id, normalizedName: 'іваненко олена петрівна', studentId: orphan.id });
     await db.insert(teacherNotes).values({ studentId: noted.id, body: 'Нотатка' });
-    // Under the new fields both Submissions belong to «Коваль Марія» in «КН-31».
     const alt = { fullName: 'Коваль Марія', group: 'КН-31' };
     await insertSubmission({ formId: form.id, answers: answers('Іваненко Олена', 'ІТ-21', alt), studentId: orphan.id });
     await insertSubmission({ formId: form.id, answers: answers('Петренко Іван', 'ІТ-21', alt), studentId: noted.id });
@@ -391,11 +386,10 @@ describe('rematchFormNow and countUnmatchedFieldsUnset', () => {
       answers: answers('', 'ІТ-21'),
       unmatchedReason: 'identity_answer_empty',
     });
-    await insertSubmission({ answers: answers('Коваль Марія', 'ІТ-21') }); // another Form
+    await insertSubmission({ answers: answers('Коваль Марія', 'ІТ-21') });
 
     expect(await countUnmatchedFieldsUnset(form.id)).toBe(0);
 
-    // Auto-detection later fills the Group field, as a Sync would.
     await db.update(forms).set({ groupQuestion: 'Група' }).where(eq(forms.id, form.id));
     expect(await countUnmatchedFieldsUnset(form.id)).toBe(2);
 
@@ -413,7 +407,7 @@ describe('countFormSubmissions', () => {
     await insertSubmission({ formId: form.id, studentId: student.id });
     await insertSubmission({ formId: form.id, studentId: student.id, assignment: 'manual' });
     await insertSubmission({ formId: form.id });
-    await insertSubmission(); // another Form
+    await insertSubmission();
 
     expect(await countFormSubmissions(form.id)).toBe(3);
     expect(await countFormSubmissions((await insertForm()).id)).toBe(0);
@@ -446,11 +440,8 @@ describe('transaction boundary', () => {
   });
 });
 
-// ---------- Patronymic ----------
-
 const SPLIT_QUESTIONS = ['Прізвище', "Ім'я", 'По батькові', 'Отчество', 'Інше прізвище', 'Група'];
 
-/** Split name «Прізвище» + «Ім'я», no patronymic, Group «Група». */
 const SPLIT_CONFIG = {
   nameMode: 'split',
   fullNameQuestion: null,
@@ -460,7 +451,6 @@ const SPLIT_CONFIG = {
   groupQuestion: 'Група',
 } as const;
 
-/** Answers to every question of SPLIT_QUESTIONS; the other surname defaults to the surname. */
 function splitAnswers(
   surname: string,
   first: string,
@@ -484,12 +474,10 @@ async function insertSplitForm(overrides: Partial<typeof forms.$inferInsert> = {
 
 const minute = (m: number) => new Date(Date.UTC(2026, 10, 30, 10, m));
 
-/** Displayed full names by identity key. */
 async function displayedNames() {
   return Object.fromEntries((await studentRows()).map((s) => [s.normalizedName, s.fullName]));
 }
 
-/** Everything a patronymic-only change must keep: all but the Forms and the displayed full names. */
 async function identitySnapshot() {
   const all = await snapshot();
   return {
@@ -530,7 +518,6 @@ describe('updateIdentityFields: patronymic-only changes', () => {
     const before = await identitySnapshot();
     expect(await displayedNames()).toEqual({ 'коваль ірина': 'Коваль Ірина', 'петренко іван': 'Петренко Іван' });
 
-    // Set: the most recent Submission with a «По батькові» Answer.
     const set = await updateIdentityFields(form.id, { ...SPLIT_CONFIG, patronymicQuestion: 'По батькові' });
     expect(set).toEqual({ total: 4, matched: 3, unmatched: 1, keptManual: 0, removedStudents: 0 });
     expect(await identitySnapshot()).toEqual(before);
@@ -539,7 +526,6 @@ describe('updateIdentityFields: patronymic-only changes', () => {
       'петренко іван': 'Петренко Іван Олегович',
     });
 
-    // Change: now the «Отчество» Answers count.
     await updateIdentityFields(form.id, { ...SPLIT_CONFIG, patronymicQuestion: 'Отчество' });
     expect(await identitySnapshot()).toEqual(before);
     expect(await displayedNames()).toEqual({
@@ -547,7 +533,6 @@ describe('updateIdentityFields: patronymic-only changes', () => {
       'петренко іван': 'Петренко Іван',
     });
 
-    // Clear: back to the base full names.
     await updateIdentityFields(form.id, SPLIT_CONFIG);
     expect(await identitySnapshot()).toEqual(before);
     expect(await displayedNames()).toEqual({ 'коваль ірина': 'Коваль Ірина', 'петренко іван': 'Петренко Іван' });
@@ -583,7 +568,6 @@ describe('updateIdentityFields: patronymic-only changes', () => {
       assignment: null,
       unmatchedReason: 'identity_fields_unset',
     });
-    // The hand-assigned Submission reaches the Student under another key, so it gives no name.
     expect((await studentRows()).map((s) => s.fullName)).toEqual(['Петренко Іван']);
   });
 
@@ -613,7 +597,6 @@ describe('updateIdentityFields: full re-match and displayed names', () => {
       groupId: group.id,
     });
     await db.insert(teacherNotes).values({ studentId: koval.id, body: 'Нотатка' });
-    // A stale name: its Submission has a patronymic that the name does not show yet.
     const petrenko = await insertStudent({
       fullName: 'Петренко Іван',
       baseFullName: 'Петренко Іван',

@@ -9,10 +9,8 @@ import { uk } from '@/messages/uk';
 export type PickerStudent = Pick<StudentListRow, 'id' | 'fullName' | 'groupName'>;
 
 type StudentPickerProps = {
-  /** Every Student, from all Groups. */
   students: readonly PickerStudent[];
   onSelect: (student: PickerStudent) => void;
-  /** A Student that must not be offered, e.g. the current one. */
   excludeId?: string;
 };
 
@@ -20,11 +18,6 @@ function compareStudents(a: PickerStudent, b: PickerStudent): number {
   return ukCollator.compare(a.fullName, b.fullName) || ukCollator.compare(a.groupName, b.groupName);
 }
 
-/**
- * Searchable Student list across all Groups, for use inside a dialog or popover. The search
- * matches the normalized full name, so case and apostrophe variants find the same Student.
- * Arrow keys move through the results and Enter selects.
- */
 export function StudentPicker({ students, onSelect, excludeId }: StudentPickerProps) {
   const [query, setQuery] = useState('');
 

@@ -95,8 +95,6 @@ function AlertDialogContent({
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(
-          // Narrow: a full-width bottom sheet that slides from the bottom edge
-          // with sheet timings; from sm: the centred dialog with fade and zoom.
           "group/alert-dialog-content fixed inset-x-0 top-auto bottom-0 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-none translate-x-0 translate-y-0 gap-4 overflow-y-auto overscroll-contain rounded-t-lg rounded-b-none border-t bg-popover p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-popover-foreground shadow-lg data-[state=closed]:animate-out data-[state=open]:animate-in max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=closed]:[--tw-animation-duration:var(--duration-base)] max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=open]:[--tw-animation-duration:var(--duration-slow)] sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:max-h-none sm:-translate-1/2 sm:overflow-y-visible sm:rounded-lg sm:border sm:p-6 sm:data-[state=closed]:fade-out-0 sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:fade-in-0 sm:data-[state=open]:zoom-in-95 data-[size=default]:sm:max-w-lg data-[size=sm]:sm:max-w-xs",
           className
         )}

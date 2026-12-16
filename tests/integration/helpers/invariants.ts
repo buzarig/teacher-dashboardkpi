@@ -1,12 +1,7 @@
-// Shared checks of database invariants for integration tests.
 import { sql } from 'drizzle-orm';
 import { expect } from 'vitest';
 import type { db as Db } from '@/lib/db/client';
 
-/**
- * Requirement 9.7: no Student's own (group_id, normalized_name) equals a Student Alias key, and no
- * Group's own normalized_name equals a Group Alias key. Fails the calling test otherwise.
- */
 export async function assertAliasInvariant(db: typeof Db): Promise<void> {
   const studentClashes = await db.execute(sql`
     select s.id, s.group_id, s.normalized_name

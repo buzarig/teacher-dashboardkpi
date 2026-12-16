@@ -30,7 +30,6 @@ const ISSUE_CODES: Record<IdentityConfigErrorKey, IdentityFieldsErrorCode> = {
   'identity.errors.patronymicWithoutName': 'patronymicWithoutName',
 };
 
-/** A re-match can change the Students, the Unmatched list and the navigation badges. */
 function revalidate(formId: string): void {
   revalidatePath('/forms');
   revalidatePath(`/forms/${formId}`);
@@ -39,7 +38,6 @@ function revalidate(formId: string): void {
   revalidatePath('/', 'layout');
 }
 
-/** Number of Submissions a re-match of the Form touches, for the confirmation (Requirement 7.11). */
 export async function countFormSubmissionsAction(formId: string): Promise<CountFormSubmissionsActionResult> {
   await requireSession();
   const input = formIdInput.safeParse(formId);
@@ -53,7 +51,6 @@ export async function countFormSubmissionsAction(formId: string): Promise<CountF
   }
 }
 
-/** Saves the Teacher's Identity Fields and re-matches the Form (design 6.2, Requirement 7.8–7.12). */
 export async function updateIdentityFieldsAction(
   formId: string,
   config: z.input<typeof IdentityConfigZ>,
@@ -78,7 +75,6 @@ export async function updateIdentityFieldsAction(
   }
 }
 
-/** Detects the Identity Fields again and re-matches the Form (design 6.2, "Reset to auto-detection"). */
 export async function resetIdentityFieldsAction(formId: string): Promise<RematchActionResult> {
   await requireSession();
   const input = formIdInput.safeParse(formId);
@@ -94,7 +90,6 @@ export async function resetIdentityFieldsAction(formId: string): Promise<Rematch
   }
 }
 
-/** Re-matches the Form with its current Identity Fields, after confirmation (design 6.1 I3). */
 export async function rematchFormNowAction(formId: string): Promise<RematchActionResult> {
   await requireSession();
   const input = formIdInput.safeParse(formId);

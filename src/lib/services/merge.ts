@@ -1,14 +1,12 @@
 import { asc, count, eq, inArray, sql } from 'drizzle-orm';
-import { db, type Tx } from '@/lib/db/client';
+import { db, type Tx, withIdentityLock } from '@/lib/db/client';
 import { groups, studentAliases, students, submissions, teacherNotes } from '@/lib/db/schema';
-import { withIdentityLock } from '@/lib/db/tx';
 import { recomputeDisplayNames } from '@/lib/services/displayNames';
 
 export type StudentRef = { id: string; fullName: string; groupName: string };
 
 export type MergeErrorCode = 'merge.errors.sameStudent' | 'merge.errors.stale';
 
-/** A refused Merge. `code` is the dictionary key of the message to show. */
 export class MergeError extends Error {
   readonly code: MergeErrorCode;
 
@@ -31,10 +29,6 @@ async function loadStudentRefs(sourceId: string, targetId: string): Promise<{ so
   return { source, target };
 }
 
-/**
- * The numbers for the Merge confirmation (Requirement 15.2): both Students and how many
- * Submissions move from the source to the target. Read-only; it does not take the identity lock.
- */
 export async function previewMerge(
   sourceId: string,
   targetId: string,
@@ -49,14 +43,6 @@ export async function previewMerge(
   return { source, target, submissionsMoved };
 }
 
-/**
- * Merges the source Student into the target Student (Requirements 15.3–15.6, 9.1). All Submissions
- * and Aliases of the source move to the target, the source's own identity becomes an Alias of the
- * target, the Teacher Notes are combined, and the source is removed. The target keeps its Group,
- * and its displayed full name is recomputed: the source's Submissions carry another identity, so
- * they never supply it (Requirements 15.4, 29.10). Must run under the identity lock; Group Merge
- * reuses it for colliding Students.
- */
 export async function mergeStudents(tx: Tx, sourceId: string, targetId: string): Promise<void> {
   if (sourceId === targetId) throw new MergeError('merge.errors.sameStudent');
 
@@ -76,16 +62,13 @@ export async function mergeStudents(tx: Tx, sourceId: string, targetId: string):
     throw new MergeError('merge.errors.stale');
   }
 
-  // Submissions keep their assignment kind.
   await tx
     .update(submissions)
     .set({ studentId: targetId, updatedAt: sql`now()` })
     .where(eq(submissions.studentId, sourceId));
 
-  // Moved Aliases keep their display_name.
   await tx.update(studentAliases).set({ studentId: targetId }).where(eq(studentAliases.studentId, sourceId));
 
-  // Cannot conflict: this key is the source's own identity, and no Alias equals an own identity (9.7).
   await tx.insert(studentAliases).values({
     groupId: source.groupId,
     normalizedName: source.normalizedName,
@@ -108,13 +91,11 @@ export async function mergeStudents(tx: Tx, sourceId: string, targetId: string):
     await tx.update(teacherNotes).set({ studentId: targetId }).where(eq(teacherNotes.studentId, sourceId));
   }
 
-  // The source's remaining Teacher Note, if any, goes with it by cascade.
   await tx.delete(students).where(eq(students.id, sourceId));
 
   await recomputeDisplayNames(tx, [targetId]);
 }
 
-/** Merges the source Student into the target Student under the identity lock. */
 export async function mergeStudentsLocked(sourceId: string, targetId: string): Promise<void> {
   await withIdentityLock((tx) => mergeStudents(tx, sourceId, targetId));
 }

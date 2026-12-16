@@ -16,13 +16,11 @@ export type MergePreview = { source: StudentRef; target: StudentRef; submissions
 
 export type PreviewMergeActionResult = ({ ok: true } & MergePreview) | { ok: false; code: MergeActionErrorCode };
 
-/** A successful Merge redirects instead of returning, so only a refusal comes back. */
 export type MergeStudentsActionResult = { ok: false; code: MergeActionErrorCode };
 
 const saveTeacherNoteInput = z.object({ studentId: z.uuid(), body: z.string() });
 const mergeInput = z.object({ sourceId: z.uuid(), targetId: z.uuid() });
 
-/** Saves the Teacher Note from the Dossier; an empty one removes it (Requirement 14.2–14.3). */
 export async function saveTeacherNoteAction(studentId: string, body: string): Promise<SaveTeacherNoteActionResult> {
   await requireSession();
   const input = saveTeacherNoteInput.safeParse({ studentId, body });
@@ -38,7 +36,6 @@ export async function saveTeacherNoteAction(studentId: string, body: string): Pr
   }
 }
 
-/** The numbers for the Merge confirmation: both Students and the Submissions that move (Requirement 15.2). */
 export async function previewMergeAction(sourceId: string, targetId: string): Promise<PreviewMergeActionResult> {
   await requireSession();
   const input = mergeInput.safeParse({ sourceId, targetId });
@@ -53,10 +50,6 @@ export async function previewMergeAction(sourceId: string, targetId: string): Pr
   }
 }
 
-/**
- * Merges the source Student into the target Student (Requirement 15.3) and opens the kept
- * Student's Dossier, whichever direction was chosen (design 7.1).
- */
 export async function mergeStudentsAction(sourceId: string, targetId: string): Promise<MergeStudentsActionResult> {
   await requireSession();
   const input = mergeInput.safeParse({ sourceId, targetId });
@@ -71,8 +64,6 @@ export async function mergeStudentsAction(sourceId: string, targetId: string): P
   }
 
   revalidatePath('/students');
-  // Every page below the layout, so none still shows the removed Student.
   revalidatePath('/', 'layout');
-  // Outside the try block: redirect() works by throwing.
   redirect(`/students/${input.data.targetId}`);
 }

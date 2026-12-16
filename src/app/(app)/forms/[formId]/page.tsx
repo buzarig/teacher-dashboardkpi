@@ -2,15 +2,11 @@ import { notFound } from 'next/navigation';
 import { TriangleAlertIcon } from 'lucide-react';
 import { IdentityFieldsEditor, RematchBanner } from '@/components/forms/identity-fields-editor';
 import { PatronymicHint } from '@/components/forms/patronymic-hint';
-import { PageHeader } from '@/components/page-header';
+import { PageHeader } from '@/components/page-layout';
 import { requireSession } from '@/lib/auth/dal';
 import { getFormSettings } from '@/lib/services/forms';
 import { uk } from '@/messages/uk';
 
-/**
- * The Form settings page (design 6.1, 6.2, 10.3 `/forms/[id]`): warnings, the Identity Fields
- * editor, the current questions, the re-match banner and the unused-patronymic hint.
- */
 export default async function FormSettingsPage({ params }: { params: Promise<{ formId: string }> }) {
   await requireSession();
   const { formId } = await params;
@@ -51,7 +47,6 @@ export default async function FormSettingsPage({ params }: { params: Promise<{ f
           <PatronymicHint formId={form.id} config={config} question={unusedPatronymicQuestion} />
         ) : null}
 
-        {/* A new key after a save or reset shows the stored Identity Fields again. */}
         <IdentityFieldsEditor key={JSON.stringify(config)} formId={form.id} config={config} options={options} />
 
         <section aria-labelledby="form-questions" className="flex flex-col gap-3">

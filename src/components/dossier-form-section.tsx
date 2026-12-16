@@ -14,10 +14,6 @@ function SubmittedAt({ submission }: { submission: DossierSubmission }) {
   );
 }
 
-/**
- * One Form on the Dossier: the latest Submission in full, then the earlier ones as history,
- * newest first, each expandable to its full Answers (Requirement 13.1–13.3). Read-only.
- */
 export function DossierFormSection({ section }: { section: DossierSection }) {
   const [latest, ...history] = section.submissions;
   if (latest === undefined) return null;

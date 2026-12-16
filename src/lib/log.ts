@@ -1,6 +1,3 @@
-// Structured logging with an allow-listed shape. Answers, names, Teacher Notes,
-// IP addresses and secrets must never reach the logs, so unknown keys are dropped.
-
 export type LogFields = {
   formId?: string;
   count?: number;

@@ -6,7 +6,6 @@ import { isSyncAuthorized, readScriptVersion } from '@/lib/sync/syncAuth';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** Connected Forms plus what is already stored for each (`?mode=full` lists every stored Submission). */
 export async function GET(req: Request): Promise<Response> {
   const started = Date.now();
   const done = (res: Response): Response => {
@@ -14,7 +13,6 @@ export async function GET(req: Request): Promise<Response> {
     return res;
   };
 
-  // The secret is checked before anything touches the database.
   if (!isSyncAuthorized(req)) return done(unauthorized());
 
   try {

@@ -1,4 +1,3 @@
-// Small insert factories for integration tests. Each fills in defaults and returns the row.
 import { db } from '@/lib/db/client';
 import { forms, groups, students, submissions } from '@/lib/db/schema';
 
@@ -19,7 +18,6 @@ export async function insertGroup(overrides: Partial<GroupInsert> = {}) {
   return row;
 }
 
-/** Creates a Group as well when no `groupId` is given. */
 export async function insertStudent(overrides: Partial<StudentInsert> = {}) {
   const groupId = overrides.groupId ?? (await insertGroup()).id;
   const n = next();
@@ -45,10 +43,6 @@ export async function insertForm(overrides: Partial<FormInsert> = {}) {
   return row;
 }
 
-/**
- * Creates a Form as well when no `formId` is given. Without a `studentId` the Submission is
- * Unmatched (`identity_fields_unset`); with one it is assigned automatically.
- */
 export async function insertSubmission(overrides: Partial<SubmissionInsert> = {}) {
   const formId = overrides.formId ?? (await insertForm()).id;
   const n = next();

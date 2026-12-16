@@ -8,7 +8,6 @@ import { ingestBatch } from '@/lib/services/sync';
 import { uk } from '@/messages/uk';
 import { insertForm, insertGroup, insertStudent, insertSubmission } from './helpers/db';
 
-// cookies() is unavailable outside a Next request, so the session check is mocked.
 const auth = vi.hoisted(() => ({ signedIn: true }));
 vi.mock('@/lib/auth/dal', () => ({
   requireSessionOr401: vi.fn(async () =>
@@ -16,7 +15,6 @@ vi.mock('@/lib/auth/dal', () => ({
   ),
 }));
 
-// Lets a test make the export query fail; every other test uses the real service.
 const exportFailure = vi.hoisted(() => ({ fail: false }));
 vi.mock('@/lib/services/export', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/services/export')>();
@@ -49,7 +47,7 @@ async function readWorkbook(res: Response): Promise<ExcelJS.Workbook> {
 
 function rowValues(worksheet: ExcelJS.Worksheet, rowNumber: number): unknown[] {
   const values = worksheet.getRow(rowNumber).values as unknown[];
-  return values.slice(1); // exceljs rows are 1-based
+  return values.slice(1);
 }
 
 function allText(workbook: ExcelJS.Workbook): string {
@@ -75,7 +73,6 @@ describe('GET /api/export', () => {
   });
 
   it('answers 200 with the download headers and the Kyiv date in the file name', async () => {
-    // 22:30 UTC on 30 November is already 1 December in Kyiv (UTC+2).
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-30T22:30:00Z'));
 
@@ -101,7 +98,7 @@ describe('GET /api/export', () => {
     const survey = await insertForm({ title: 'Анкета' });
     const lab = await insertForm({ title: 'Лабораторна', connected: false });
 
-    const firstAt = new Date('2026-07-01T09:15:00Z'); // summer time, UTC+3
+    const firstAt = new Date('2026-07-01T09:15:00Z');
     await insertSubmission({
       formId: survey.id,
       studentId: petrenko.id,
@@ -132,8 +129,6 @@ describe('GET /api/export', () => {
 
     const workbook = await readWorkbook(await GET());
 
-    // Several Forms: one sheet per Form × Group with rows, ordered by Form title; the
-    // disconnected Form's Submissions are included.
     expect(workbook.worksheets.map((worksheet) => worksheet.name)).toEqual([
       'ІТ-21 · Анкета',
       'КН-31 · Лабораторна',
@@ -146,14 +141,12 @@ describe('GET /api/export', () => {
     expect(sheet.autoFilter).toBeTruthy();
     expect(sheet.rowCount).toBe(3);
 
-    // Rows sorted by full name; a missing question is an empty cell; multi-value joined.
     expect(rowValues(sheet, 2)[0]).toBe('Авраменко Олена');
     expect(rowValues(sheet, 2)[4]).toBe('A; B');
     const petrenkoRow = sheet.getRow(3);
     expect(petrenkoRow.getCell(1).value).toBe('Петренко Іван');
     expect(petrenkoRow.getCell(5).value).toBeNull();
 
-    // The timestamp is an Excel date holding the Kyiv wall-clock time.
     const dateCell = petrenkoRow.getCell(3);
     expect(dateCell.type).toBe(ExcelJS.ValueType.Date);
     expect(dateCell.value).toEqual(toKyivExcelDate(firstAt));

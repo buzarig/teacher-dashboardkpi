@@ -18,7 +18,6 @@ const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('sonner', () => ({ toast: toastMock }));
 
 beforeAll(() => {
-  // Pointer capture and scrolling used by the select popup are missing in jsdom.
   Element.prototype.hasPointerCapture ??= () => false;
   Element.prototype.releasePointerCapture ??= () => undefined;
   Element.prototype.scrollIntoView ??= () => undefined;
@@ -73,7 +72,6 @@ describe('RenameGroupDialog', () => {
     expect(await within(dialog).findByText(uk.groups.rename.conflict(TARGET.name))).toBeTruthy();
     await user.click(within(dialog).getByRole('button', { name: uk.groups.rename.mergeInstead(TARGET.name) }));
 
-    // The Group Merge dialog opens with the conflicting Group already chosen as the target.
     const mergeDialog = await screen.findByRole('dialog', { name: uk.groups.merge.title(SOURCE.name) });
     expect(within(mergeDialog).getByRole('combobox', { name: uk.groups.merge.targetLabel }).textContent).toContain(
       TARGET.name,

@@ -1,8 +1,5 @@
 import { z } from 'zod';
 
-// Values are read from process.env on every call, never at module load, so a build
-// without environment variables works and a changed value applies after a redeploy.
-
 const optionalString = z.string().optional();
 
 function read(name: string): string | undefined {

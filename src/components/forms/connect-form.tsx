@@ -9,7 +9,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { uk } from '@/messages/uk';
 
-/** The last result, plus the typed link after a refusal so the field keeps it. */
 type ConnectState = (ConnectFormActionResult & { link?: string }) | null;
 
 async function submit(_prev: ConnectState, formData: FormData): Promise<ConnectState> {
@@ -33,7 +32,6 @@ function errorMessage(state: ConnectState): string | null {
   }
 }
 
-/** The connect field with its help text and the notice after a connect (design 10.3 `/forms`). */
 export function ConnectForm() {
   const [state, formAction, pending] = useActionState(submit, null);
   const message = errorMessage(state);
@@ -44,7 +42,6 @@ export function ConnectForm() {
         <Label htmlFor="form-link">{uk.forms.connect.label}</Label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <Input
-            // A new key after each result keeps the refused link in the field.
             key={state ? JSON.stringify(state) : 'empty'}
             id="form-link"
             name="link"

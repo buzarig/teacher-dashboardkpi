@@ -19,13 +19,8 @@ import {
 } from '@/components/ui/dialog';
 import { uk } from '@/messages/uk';
 
-// Below 640 px every dialog is a full-width bottom sheet with a scrolling body and pinned
-// actions; from 640 px it is the centred dialog (Requirement 26.4). jsdom has no media queries,
-// so the classes for both layouts are asserted.
-
 afterEach(cleanup);
 
-// The test texts are data, not UI strings.
 const OPEN = 'open';
 const TITLE = 'title';
 

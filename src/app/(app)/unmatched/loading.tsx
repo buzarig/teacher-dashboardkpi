@@ -4,7 +4,6 @@ import { uk } from '@/messages/uk';
 const ITEMS = 2;
 const ANSWERS = 3;
 
-/** Loading state of the Unmatched screen: item cards with their Answers and actions (design 7.3). */
 export default function UnmatchedLoading() {
   return (
     <div aria-busy="true">

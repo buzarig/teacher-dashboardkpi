@@ -31,18 +31,10 @@ function errorMessage(code: MergeActionErrorCode): string {
 }
 
 type MergeDialogProps = {
-  /** The Student whose Dossier is open. */
   studentId: string;
-  /** Every Student, from all Groups, for the picker. */
   students: readonly PickerStudent[];
 };
 
-/**
- * Starts a Merge from the Dossier (Requirement 15.1–15.3, design 7.1). The current Student is the
- * source by default; the swap toggle keeps it instead. After the target is chosen, a confirmation
- * names the Student that is removed, the one that is kept and how many Submissions move. On
- * success the action opens the kept Student's Dossier.
- */
 export function MergeDialog({ studentId, students }: MergeDialogProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [swapped, setSwapped] = useState(false);
@@ -91,9 +83,6 @@ export function MergeDialog({ studentId, students }: MergeDialogProps) {
       try {
         result = await mergeStudentsAction(source.id, target.id);
       } catch (error) {
-        // A successful Merge ends in the action's redirect to the kept Student's Dossier. The call
-        // then rejects with the navigation, which is passed on to the router; the toast stays on
-        // screen across the navigation.
         try {
           unstable_rethrow(error);
         } catch (navigation) {

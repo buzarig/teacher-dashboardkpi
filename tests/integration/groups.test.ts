@@ -65,7 +65,6 @@ async function studentAliasRows() {
     .from(studentAliases);
 }
 
-/** The code of the GroupError that `promise` rejects with. */
 async function refusalCode(promise: Promise<unknown>): Promise<string> {
   const error = await promise.then(
     () => null,
@@ -238,7 +237,6 @@ describe('mergeGroups', () => {
     expect(await db.select({ studentId: teacherNotes.studentId, body: teacherNotes.body }).from(teacherNotes)).toEqual([
       { studentId: owner.id, body: 'Нотатка цілі\n\nНотатка джерела' },
     ]);
-    // The Merge's Alias (source Group, key) is dropped: the key is the owner's own in the target.
     expect(await studentAliasRows()).toEqual([]);
   });
 
@@ -273,12 +271,9 @@ describe('mergeGroups', () => {
     const y = await insertStudent({ groupId: target.id, fullName: 'Коваль Марія', normalizedName: 'коваль марія' });
     const z = await insertStudent({ groupId: target.id, fullName: 'Шевченко Тарас', normalizedName: 'шевченко тарас' });
     await db.insert(studentAliases).values([
-      // Free in the target: moves with its display_name.
       { groupId: source.id, normalizedName: 'іван петренко', studentId: x.id, displayName: 'Іван Петренко' },
       { groupId: source.id, normalizedName: 'петренко иван', studentId: x.id, displayName: null },
-      // Taken by an own key in the target: dropped.
       { groupId: source.id, normalizedName: 'коваль марія', studentId: x.id, displayName: 'Коваль Марія' },
-      // Taken by an Alias in the target: dropped.
       { groupId: source.id, normalizedName: 'тарас шевченко', studentId: x.id, displayName: 'Тарас Шевченко' },
       { groupId: target.id, normalizedName: 'тарас шевченко', studentId: z.id, displayName: 'Тарас Шевченко' },
     ]);
@@ -301,7 +296,6 @@ describe('mergeGroups', () => {
     const source = await insertGroup({ name: 'ІТ-21', normalizedName: 'іт21' });
     const target = await insertGroup({ name: 'ІТ-31', normalizedName: 'іт31' });
     const x = await insertStudent({ groupId: source.id, fullName: 'Петренко Іван', normalizedName: 'петренко іван' });
-    // Left by an earlier Merge across Groups.
     await db.insert(studentAliases).values({
       groupId: target.id,
       normalizedName: 'петренко іван',
@@ -387,7 +381,6 @@ describe('previewGroupMerge', () => {
       studentsMoved: 3,
       studentsAutoMerged: 2,
     });
-    // Read-only.
     expect(await groupRow(source.id)).toBeDefined();
   });
 

@@ -12,7 +12,6 @@ afterEach(async () => {
   await assertAliasInvariant(db);
 });
 
-/** Row counts of every table the seed writes. */
 async function rowCounts() {
   const n = async (table: typeof groups | typeof students | typeof submissions | typeof forms | typeof teacherNotes) =>
     (await db.select({ n: count() }).from(table))[0].n;
@@ -53,7 +52,6 @@ describe('reseed', () => {
     expect(unmatched.length).toBeGreaterThanOrEqual(2);
     expect(unmatched.every((s) => s.unmatchedReason === 'identity_answer_empty')).toBe(true);
 
-    // The question set changed over time: older Submissions lack the newer questions.
     const submissionRows = await db.select().from(submissions).orderBy(submissions.submittedAt);
     const hasRepository = (s: (typeof submissionRows)[number]) => s.answers.some((a) => a.q === Q.repository);
     expect(hasRepository(submissionRows[0])).toBe(false);
@@ -72,7 +70,6 @@ describe('reseed', () => {
       groupFieldManual: true,
     });
 
-    // Typo duplicates are separate Students in the same Group, ready for a Merge.
     for (const pair of SEED_DATA.typoPairs) {
       const base = await studentByName(pair.base.fullName);
       const variant = await studentByName(pair.variant);

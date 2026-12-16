@@ -7,9 +7,6 @@ import type { Breakpoint } from '@/lib/hooks/use-breakpoint';
 import { formatNumber } from '@/lib/format';
 import { uk } from '@/messages/uk';
 
-// The Group list: the table on medium and wide screens, cards with both actions on narrow ones
-// (Requirements 26.2, 26.8).
-
 const breakpoint = vi.hoisted(() => ({ value: 'wide' as Breakpoint | null }));
 vi.mock('@/lib/hooks/use-breakpoint', () => ({ useBreakpoint: () => breakpoint.value }));
 
@@ -21,7 +18,6 @@ vi.mock('@/app/(app)/groups/actions', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 beforeAll(() => {
-  // Pointer capture and scrolling used by the select popup are missing in jsdom.
   Element.prototype.hasPointerCapture ??= () => false;
   Element.prototype.releasePointerCapture ??= () => undefined;
   Element.prototype.scrollIntoView ??= () => undefined;
@@ -102,7 +98,6 @@ describe('GroupsList on narrow screens', () => {
     expect(within(kn31!).getByText(uk.groups.cardStudents(0, formatNumber(0)))).toBeTruthy();
     expect(within(kn31!).queryByText(uk.groups.cardFormerNames(''), { exact: false })).toBeNull();
 
-    // The complete name, never shortened.
     expect(within(long!).getByText(LONG_NAME)).toBeTruthy();
     expect(within(long!).getByText(uk.groups.cardStudents(1, formatNumber(1)))).toBeTruthy();
 

@@ -5,8 +5,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import GlobalError from '@/app/global-error';
 import { DARK_QUERY, THEME_STORAGE_KEY } from '@/lib/theme';
 
-// The global error page applies the stored or operating-system theme itself (Requirement 22.7).
-
 function stubMatchMedia(dark: boolean) {
   Object.defineProperty(window, 'matchMedia', {
     configurable: true,
@@ -17,7 +15,6 @@ function stubMatchMedia(dark: boolean) {
 
 let root: Root | null = null;
 
-/** Renders the page into the document, as Next.js does when the root layout fails. */
 function renderGlobalError() {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   root = createRoot(document);

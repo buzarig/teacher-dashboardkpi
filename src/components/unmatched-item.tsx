@@ -23,13 +23,12 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatDateTime } from '@/lib/format';
-import type { StaggerItemProps } from '@/lib/hooks/use-entrance-stagger';
+import type { StaggerItemProps } from '@/lib/hooks/use-list-motion';
 import type { UnmatchedSubmission } from '@/lib/services/unmatched';
 import { uk } from '@/messages/uk';
 
 type ErrorCode = Extract<AssignByIdentityActionResult, { ok: false }>['code'];
 
-/** One general message per reason code, with no per-field naming (design 10.3 `/unmatched`). */
 const REASON_MESSAGES: Record<UnmatchedSubmission['unmatchedReason'], string> = {
   identity_fields_unset: uk.unmatched.reasons.fieldsUnset,
   identity_answer_empty: uk.unmatched.reasons.answerEmpty,
@@ -41,16 +40,10 @@ function errorMessage(code: ErrorCode): string {
 
 type UnmatchedItemProps = {
   submission: UnmatchedSubmission;
-  /** Every Student, from all Groups, for the picker. */
   students: readonly PickerStudent[];
-  /** The first-render stagger attributes of this item in its list. */
   itemProps?: StaggerItemProps;
 };
 
-/**
- * One Unmatched Submission with its Form, time, reason and all Answers, and both ways to assign
- * it by hand: to an existing Student, or by a typed full name and Group (Requirement 10.2, 10.4, 10.5).
- */
 export function UnmatchedItem({ submission, students, itemProps }: UnmatchedItemProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [chosen, setChosen] = useState<PickerStudent | null>(null);
@@ -107,7 +100,6 @@ export function UnmatchedItem({ submission, students, itemProps }: UnmatchedItem
         setIdentityOpen(false);
         toast.success(uk.unmatched.assigned);
       } else {
-        // The dialog stays open with the typed values kept.
         setIdentityError(result.code);
         toast.error(errorMessage(result.code));
       }

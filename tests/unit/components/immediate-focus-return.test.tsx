@@ -6,13 +6,8 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { uk } from '@/messages/uk';
 
-// Focus goes back to the opener when closing starts, not after the exit animation (Requirement
-// 24.6). Every assertion runs right after the event, inside the same act() as the state change, so
-// a focus move scheduled for later would not count.
-
 afterEach(cleanup);
 
-// The test texts are data, not UI strings.
 const OPEN = 'open';
 const TITLE = 'title';
 

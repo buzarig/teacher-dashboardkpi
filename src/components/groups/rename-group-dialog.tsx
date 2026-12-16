@@ -35,14 +35,9 @@ function errorMessage(error: RenameError): string {
 
 type RenameGroupDialogProps = {
   group: GroupRef;
-  /** Every Group, for the Group Merge that a conflicting name suggests. */
   groups: readonly GroupRef[];
 };
 
-/**
- * Renames a Group (Requirement 11.4). A name that belongs to another Group is refused with a
- * message naming that Group and a button that opens the Group Merge into it instead (Requirement 11.5).
- */
 export function RenameGroupDialog({ group, groups }: RenameGroupDialogProps) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(group.name);
@@ -76,7 +71,6 @@ export function RenameGroupDialog({ group, groups }: RenameGroupDialogProps) {
         setOpen(false);
         toast.success(uk.common.saved);
       } else {
-        // The dialog stays open with the typed name kept.
         setError(result);
         toast.error(errorMessage(result));
       }

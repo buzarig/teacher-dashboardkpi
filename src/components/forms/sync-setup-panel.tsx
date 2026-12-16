@@ -15,11 +15,6 @@ const linkClass =
 
 type CopyState = 'idle' | 'copied' | 'failed';
 
-/**
- * The Sync setup panel on the Forms screen (design 14.4): whether SYNC_SECRET is set and long
- * enough, the script version warning (design 8.1), and a generator for a new key. The key is
- * generated in the browser and never sent to the server.
- */
 export function SyncSetupPanel({ status }: { status: SyncSetupStatus }) {
   const [secret, setSecret] = useState<string | null>(null);
   const [copyState, setCopyState] = useState<CopyState>('idle');

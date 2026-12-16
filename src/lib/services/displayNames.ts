@@ -4,15 +4,8 @@ import { forms, groupAliases, groups, students, submissions } from '@/lib/db/sch
 import { pickDisplayName, type DisplayNameCandidate } from '@/lib/domain/displayName';
 import { readIdentity } from '@/lib/domain/identity';
 
-/** Students are recomputed in chunks of this many ids. */
 const RECOMPUTE_CHUNK_SIZE = 500;
 
-/**
- * Recomputes students.full_name by pickDisplayName for the given Students (missing ids are
- * skipped) and fills a missing base full name from the current full name. Runs in the caller's
- * transaction, which must hold the identity lock; it never takes the lock and never creates a
- * Group or a Student. Returns the number of rows changed.
- */
 export async function recomputeDisplayNames(tx: Tx, studentIds: Iterable<string>): Promise<number> {
   const ids = [...new Set(studentIds)];
   let changed = 0;
@@ -23,7 +16,6 @@ export async function recomputeDisplayNames(tx: Tx, studentIds: Iterable<string>
 }
 
 async function recomputeChunk(tx: Tx, ids: readonly string[]): Promise<number> {
-  // 1. The Students, with the base full name read as coalesce(base_full_name, full_name).
   const studentRows = await tx
     .select({
       id: students.id,
@@ -37,7 +29,6 @@ async function recomputeChunk(tx: Tx, ids: readonly string[]): Promise<number> {
     .where(inArray(students.id, [...ids]));
   if (studentRows.length === 0) return 0;
 
-  // 2. Candidates: only Submissions of split-mode Forms with a set patronymic question.
   const candidateRows = await tx
     .select({
       id: submissions.id,
@@ -90,7 +81,6 @@ async function recomputeChunk(tx: Tx, ids: readonly string[]): Promise<number> {
     else list.push(candidate);
   }
 
-  // 3. Group keys → Group ids, Alias first as IdentityResolver.resolveGroup; nothing is created.
   const groupIdByKey = new Map<string, string>();
   if (groupKeys.size > 0) {
     const keys = [...groupKeys];
@@ -107,7 +97,6 @@ async function recomputeChunk(tx: Tx, ids: readonly string[]): Promise<number> {
   }
   const groupIdOf = (groupKey: string): string | null => groupIdByKey.get(groupKey) ?? null;
 
-  // 4. The displayed name per Student; only changed names and missing bases are written.
   const updates: { id: string; fullName: string; base: string }[] = [];
   for (const student of studentRows) {
     const fullName = pickDisplayName(
@@ -121,7 +110,6 @@ async function recomputeChunk(tx: Tx, ids: readonly string[]): Promise<number> {
   }
   if (updates.length === 0) return 0;
 
-  // 5. One bulk update for the chunk.
   const values = sql.join(
     updates.map((row) => sql`(${row.id}, ${row.fullName}, ${row.base})`),
     sql`, `,

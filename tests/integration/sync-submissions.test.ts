@@ -23,7 +23,6 @@ const FORM_B = 'BBBBBBBBBBBBBBBBBBBBBBBBb';
 const AUTH = { Authorization: `Bearer ${SECRET}`, 'Content-Type': 'application/json' };
 
 const BASE = Date.parse('2026-11-30T10:00:00.000Z');
-/** ISO timestamp `minutes` after the base time, with milliseconds. */
 const at = (minutes: number) => new Date(BASE + minutes * 60_000).toISOString();
 
 beforeEach(() => {
@@ -50,7 +49,6 @@ type PostResponse = {
   rejected: { index: number; responseId: string | null; reason: string }[];
 };
 
-/** A Submission with a full-name and a Group Answer. */
 function item(responseId: string, submittedAt: string, name: string, group: string, extra: Item['answers'] = []): Item {
   return {
     responseId,
@@ -629,7 +627,6 @@ describe('POST /api/sync/submissions: Identity Field detection', () => {
     expect(first).toMatchObject({ inserted: 1, unmatched: 1 });
     expect(await submissionOf('r-1')).toMatchObject({ studentId: null, unmatchedReason: 'identity_fields_unset' });
 
-    // The Identity Fields are detected now, but a re-delivery with the same timestamp writes nothing.
     const again = await postOk(body([{ responseId: 'r-1', submittedAt: at(0), answers }]));
     expect(again).toMatchObject({ unchanged: 1, unmatched: 0 });
     expect(await formRow()).toMatchObject({ fullNameQuestion: 'ПІБ', groupQuestion: 'Група' });
@@ -658,7 +655,6 @@ describe('POST /api/sync/submissions: recovery', () => {
     const all = Array.from({ length: 9 }, (_, i) => item(`r-${i}`, at(i), names[i % 3], 'ІТ-21'));
     const batches = [all.slice(0, 3), all.slice(3, 6), all.slice(6, 9)];
 
-    // Batch 1 is stored; batch 2 fails and is not posted, so the script stops before batch 3.
     await postOk(body(batches[0]));
 
     const { forms: syncForms } = await getSyncForms('incremental', null);
@@ -668,13 +664,11 @@ describe('POST /api/sync/submissions: recovery', () => {
     const known = new Set(state.known.map((k) => k.responseId));
     expect(known).toEqual(new Set(['r-0', 'r-1', 'r-2']));
 
-    // The next run sends everything from `since` on that is not known yet: batches 2 and 3.
     const pending = all.filter((s) => Date.parse(s.submittedAt) >= since && !known.has(s.responseId));
     expect(pending.map((s) => s.responseId)).toEqual(batches[1].concat(batches[2]).map((s) => s.responseId));
     const resent = await postOk(body(pending));
     expect(resent).toMatchObject({ inserted: 6, unchanged: 0, rejected: [] });
 
-    // A POST that committed but was not acknowledged is sent again: nothing is duplicated.
     const repeated = await postOk(body(batches[1].concat(batches[2])));
     expect(repeated).toMatchObject({ inserted: 0, unchanged: 6 });
 

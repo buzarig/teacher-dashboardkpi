@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { formatDateTime, formatNumber, formatRelativeSince, kyivDateStamp } from '@/lib/format';
-import { plural } from '@/lib/plural';
+import { plural } from '@/messages/uk';
 
 const MINUTE_FORMS = ['хвилину', 'хвилини', 'хвилин'] as const;
 
-// ICU may use regular, non-breaking or narrow non-breaking spaces.
 const normalizeSpaces = (s: string): string => s.replace(/\s/g, ' ');
 
 describe('plural', () => {
@@ -29,7 +28,6 @@ describe('formatDateTime', () => {
   });
 
   it('switches to summer time on the last Sunday of March', () => {
-    // 2026-03-29 03:00 local (UTC+2) jumps to 04:00 (UTC+3).
     expect(normalizeSpaces(formatDateTime(new Date('2026-03-29T00:59:00Z')))).toBe(
       '29 бер. 2026 р., 02:59',
     );
@@ -39,7 +37,6 @@ describe('formatDateTime', () => {
   });
 
   it('switches back to winter time on the last Sunday of October', () => {
-    // 2026-10-25 04:00 local (UTC+3) falls back to 03:00 (UTC+2).
     expect(normalizeSpaces(formatDateTime(new Date('2026-10-25T00:59:00Z')))).toBe(
       '25 жовт. 2026 р., 03:59',
     );
@@ -82,7 +79,6 @@ describe('formatRelativeSince', () => {
 
 describe('kyivDateStamp', () => {
   it('uses the Kyiv calendar date when UTC is still on the previous day', () => {
-    // 22:30 UTC on 1 December is 00:30 on 2 December in Kyiv (UTC+2).
     expect(kyivDateStamp(new Date('2026-12-01T22:30:00Z'))).toBe('2026-12-02');
   });
 

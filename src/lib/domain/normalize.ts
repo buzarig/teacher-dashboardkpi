@@ -1,18 +1,11 @@
-import type { AnswerValue } from '@/lib/db/schema';
+import type { Answer, AnswerValue } from '@/lib/db/schema';
 
-// Comparison and display keys shared by the server, the client and tests.
-// The Cyrillic characters below are matching data, never rendered.
-
-/** Whitespace incl. NBSP and other Unicode spaces. */
-const WS = /[\s  -   　]+/g;
-/** Zero-width characters, removed entirely. */
-const ZERO_WIDTH = /[​-‍⁠﻿]/g;
-/** Apostrophe variants: ' ’ ʼ ‘ ` → canonical U+0027. */
+const WS = /\s+/gu;
+const ZERO_WIDTH = /[\u200B-\u200D\u2060\uFEFF]/gu;
 const APOSTROPHES = /['’ʼ‘`]/g;
-/** Hyphen and dash characters, incl. U+2011, U+2012, U+2015 and U+2212. */
 const DASHES = /[-‐‑‒–—―−]/g;
 
-/** Latin → Cyrillic look-alikes, applied after lower-casing (Group keys only). */
+// Латиницю замінюємо лише в назвах груп
 const LATIN_TO_CYRILLIC: Record<string, string> = {
   a: 'а',
   b: 'в',
@@ -33,17 +26,14 @@ export function collapseWhitespace(s: string): string {
   return s.normalize('NFC').replace(ZERO_WIDTH, '').replace(WS, ' ').trim();
 }
 
-/** Display form of a typed name or Group name. */
 export function displayText(s: string): string {
   return collapseWhitespace(s);
 }
 
-/** Full-name comparison key; no look-alike mapping. */
 export function normalizeName(s: string): string {
   return collapseWhitespace(s).replace(APOSTROPHES, "'").toLocaleLowerCase('uk').replace(/ё/g, 'е');
 }
 
-/** Group comparison key. */
 export function normalizeGroup(s: string): string {
   return s
     .normalize('NFC')
@@ -54,55 +44,58 @@ export function normalizeGroup(s: string): string {
     .replace(/[a-z]/g, (ch) => LATIN_TO_CYRILLIC[ch] ?? ch);
 }
 
-/** Question-title key used only by Identity Field auto-detection. */
 export function normalizeTitle(s: string): string {
-  return collapseWhitespace(s)
-    .replace(APOSTROPHES, "'")
-    .toLocaleLowerCase('uk')
-    .replace(/ё/g, 'е')
+  return normalizeName(s)
     .replace(/(?<=\p{L})\.(?=\p{L})/gu, '')
     .replace(/[^\p{L}\p{N}' ]+/gu, ' ')
     .replace(/ +/g, ' ')
     .trim();
 }
 
-/** Text of an Answer for identity purposes: arrays joined by a space. */
 export function answerText(a: AnswerValue): string {
   return Array.isArray(a) ? a.join(' ') : a;
 }
 
-/** Text of an Answer for display and export: arrays joined by "; ". */
 export function answerDisplay(a: AnswerValue): string {
   return Array.isArray(a) ? a.join('; ') : a;
 }
 
-/**
- * Make titles unique in order: the first occurrence is unchanged, later ones get
- * " (2)", " (3)", …. A candidate that already exists literally is skipped.
- */
 export function dedupeTitles(titles: readonly string[]): string[] {
-  const taken = new Set<string>(titles);
-  const seen = new Set<string>();
-  const nextSuffix = new Map<string, number>();
-  const result: string[] = [];
-  for (const title of titles) {
-    if (!seen.has(title)) {
-      seen.add(title);
-      result.push(title);
-      continue;
+  // Не займаємо назви, які вже є у формі
+  const taken = new Set(titles);
+  const nextNumber = new Map<string, number>();
+
+  return titles.map((title) => {
+    let number = nextNumber.get(title) ?? 1;
+    if (number === 1) {
+      nextNumber.set(title, 2);
+      return title;
     }
-    let n = nextSuffix.get(title) ?? 2;
-    let candidate = `${title} (${n})`;
-    while (taken.has(candidate)) {
-      n += 1;
-      candidate = `${title} (${n})`;
-    }
-    taken.add(candidate);
-    nextSuffix.set(title, n + 1);
-    result.push(candidate);
-  }
-  return result;
+
+    while (taken.has(`${title} (${number})`)) number++;
+    const uniqueTitle = `${title} (${number})`;
+    nextNumber.set(title, number + 1);
+    taken.add(uniqueTitle);
+    return uniqueTitle;
+  });
 }
 
-/** Shared collator for Ukrainian sorting in application code. */
 export const ukCollator = new Intl.Collator('uk', { sensitivity: 'base', numeric: true });
+
+export function titlesInFirstAppearanceOrder(
+  subs: readonly { submittedAt: Date; answers: readonly Answer[] }[],
+): string[] {
+  const ordered = [...subs].sort((a, b) => a.submittedAt.getTime() - b.submittedAt.getTime());
+  const titles = new Set<string>();
+  for (const sub of ordered) {
+    for (const answer of sub.answers) titles.add(answer.q);
+  }
+  return [...titles];
+}
+
+export function identityFieldOptions(
+  currentQuestions: readonly string[],
+  storedTitlesInOrder: readonly string[],
+): string[] {
+  return [...new Set([...currentQuestions, ...storedTitlesInOrder])];
+}

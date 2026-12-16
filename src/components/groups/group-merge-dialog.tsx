@@ -27,7 +27,6 @@ import { formatNumber } from '@/lib/format';
 import type { GroupRef } from '@/lib/services/groups';
 import { uk } from '@/messages/uk';
 
-/** The message for a refused Group action. */
 export function groupErrorMessage(code: GroupActionErrorCode): string {
   switch (code) {
     case 'groups.errors.sameGroup':
@@ -40,25 +39,14 @@ export function groupErrorMessage(code: GroupActionErrorCode): string {
 }
 
 type GroupMergeDialogProps = {
-  /** The Group that is removed. */
   source: GroupRef;
-  /** Every Group; the target Select offers all but the source. */
   groups: readonly GroupRef[];
-  /** The target chosen when the dialog opens, e.g. the conflicting Group of a refused rename. */
   initialTargetId?: string;
-  /** With `open` set, the dialog is controlled by its caller and renders no button of its own. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** In the controlled case, the control that focus returns to when the dialogs close. */
   returnFocusRef?: RefObject<HTMLElement | null>;
 };
 
-/**
- * Merges a Group into another one (Requirement 11.6–11.8, design 7.3). The target is chosen in a
- * Select; a preview then gives the numbers for the confirmation, which names the Group that is
- * removed and the one that is kept, how many Students move and how many of them are merged
- * automatically.
- */
 export function GroupMergeDialog({
   source,
   groups,

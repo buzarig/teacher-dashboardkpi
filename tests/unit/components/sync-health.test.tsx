@@ -10,7 +10,6 @@ const NOW = new Date('2026-12-02T12:05:00Z');
 const MINUTE = 60_000;
 const REPO = 'https://github.com/buzarig/teacher-dashboard#';
 
-// The tooltip measures its trigger; jsdom has no ResizeObserver.
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
     observe() {}

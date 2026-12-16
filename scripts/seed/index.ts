@@ -1,5 +1,3 @@
-// `npm run seed`: replaces the previous seed data with the demo dataset.
-// Never run by the build, postinstall or CI.
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline/promises';
@@ -26,15 +24,11 @@ const CONFIG: IdentityConfig = {
   groupQuestion: SEED_DATA.form.groupQuestion,
 };
 
-/**
- * Deletes the previous seed data and inserts a fresh copy, in one transaction under the identity
- * lock. Non-seed rows are kept, and so are seed Students and Groups that real Submissions use.
- * App modules are imported lazily so the CLI can set DATABASE_URL before the pool is created.
- */
+// Замінюємо лише демонстраційні дані
 export async function reseed(): Promise<SeedSummary> {
   const [{ withIdentityLock }, schema, { readIdentity }, { IdentityResolver }, { and, count, eq, isNull, sql }] =
     await Promise.all([
-      import('@/lib/db/tx'),
+      import('@/lib/db/client'),
       import('@/lib/db/schema'),
       import('@/lib/domain/identity'),
       import('@/lib/services/matching'),
@@ -43,7 +37,6 @@ export async function reseed(): Promise<SeedSummary> {
   const { forms, groups, students, submissions, teacherNotes } = schema;
 
   return withIdentityLock(async (tx) => {
-    // 1–4. Remove the previous seed data.
     await tx.delete(submissions).where(eq(submissions.isSeed, true));
     await tx.execute(sql`
       delete from students st
@@ -55,7 +48,6 @@ export async function reseed(): Promise<SeedSummary> {
     `);
     await tx.delete(forms).where(eq(forms.isSeed, true));
 
-    // 5. Insert the fresh seed data.
     const [form] = await tx
       .insert(forms)
       .values({
@@ -103,7 +95,6 @@ export async function reseed(): Promise<SeedSummary> {
       if (created) throw new Error('A seed Teacher Note names a Student without seed Submissions.');
       notes.push({ studentId, body: note.body });
     }
-    // A seed Student kept from an earlier run (it has real Submissions) keeps its current note.
     const insertedNotes = await tx
       .insert(teacherNotes)
       .values(notes)
@@ -126,7 +117,6 @@ export async function reseed(): Promise<SeedSummary> {
   });
 }
 
-/** Host of a connection string, without credentials. */
 function hostOf(url: string): string {
   try {
     return new URL(url).host || '(unknown)';
@@ -153,7 +143,6 @@ async function main(): Promise<void> {
     console.error('seed: DATABASE_URL_UNPOOLED or DATABASE_URL must be set (for example in .env.local).');
     process.exit(1);
   }
-  // Set before the app modules are imported: the pool reads it when its module loads.
   process.env.DATABASE_URL = url;
 
   console.log(`Target database host: ${hostOf(url)}`);

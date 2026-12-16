@@ -23,7 +23,6 @@ function request(path: string, cookie?: string): NextRequest {
   return new NextRequest(new URL(path, ORIGIN), { headers });
 }
 
-/** Flips the first character of the MAC part to a different valid base64url character. */
 function tamper(value: string): string {
   const [token, mac] = value.split('.');
   return `${token}.${mac[0] === 'A' ? 'B' : 'A'}${mac.slice(1)}`;

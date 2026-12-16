@@ -17,11 +17,9 @@ const disconnectInput = z.uuid();
 
 function revalidate(): void {
   revalidatePath('/forms');
-  // The navigation's Forms error indicator depends on which Forms are connected.
   revalidatePath('/', 'layout');
 }
 
-/** Connects or reconnects a Form from a pasted editor link (Requirement 2.2–2.5, 2.9). */
 export async function connectFormAction(formData: FormData): Promise<ConnectFormActionResult> {
   await requireSession();
   const input = connectInput.safeParse({ link: formData.get('link') ?? '' });
@@ -37,7 +35,6 @@ export async function connectFormAction(formData: FormData): Promise<ConnectForm
   }
 }
 
-/** Disconnects a Form; nothing is deleted (Requirement 2.7). */
 export async function disconnectFormAction(formId: string): Promise<DisconnectFormActionResult> {
   await requireSession();
   const input = disconnectInput.safeParse(formId);

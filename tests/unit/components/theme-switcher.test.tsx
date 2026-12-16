@@ -3,12 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DARK_QUERY, THEME_STORAGE_KEY } from '@/lib/theme';
 import { uk } from '@/messages/uk';
 
-// Theme switcher: three options, System by default, keyboard, persistence, OS following
-// (Requirement 22.1, 22.3, 22.5–22.7, 22.10).
-
 type ChangeListener = () => void;
 
-/** A matchMedia stub whose dark-scheme answer can be changed and announced. */
 function stubMatchMedia(initialDark: boolean) {
   let dark = initialDark;
   const listeners = new Set<ChangeListener>();
@@ -47,10 +43,6 @@ function hasDarkClass() {
   return document.documentElement.classList.contains('dark');
 }
 
-/**
- * Renders the switcher from fresh modules, as on a new page load: the store keeps the
- * choice of a page view in module memory.
- */
 async function renderSwitcher(orientation: 'horizontal' | 'vertical' = 'horizontal') {
   vi.resetModules();
   const rtl = await import('@testing-library/react');
@@ -69,10 +61,6 @@ async function renderSwitcher(orientation: 'horizontal' | 'vertical' = 'horizont
   return { screen: rtl.screen, act: rtl.act, user: userEvent.setup() };
 }
 
-/**
- * Holds the arrow key down until the moved focus has selected the next item: the group
- * moves focus in a timeout and selects only while an arrow key is down, as in a browser.
- */
 async function pressArrow(user: { keyboard: (keys: string) => Promise<void> }, key: string) {
   await user.keyboard(`{${key}>}`);
   await new Promise((resolve) => setTimeout(resolve, 0));

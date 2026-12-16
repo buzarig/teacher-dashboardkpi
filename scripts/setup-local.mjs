@@ -1,6 +1,3 @@
-// `npm run setup:local`: run once after cloning. Adds the local tool files and folders that must
-// never be committed to this clone's .git/info/exclude (local only, never committed itself).
-// The names are stored base64-encoded, like the deny-list in .github/workflows/ci.yml.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';

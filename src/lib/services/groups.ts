@@ -1,7 +1,6 @@
 import { and, asc, count, eq, inArray, ne, sql } from 'drizzle-orm';
-import { db, type Tx } from '@/lib/db/client';
+import { db, type Tx, withIdentityLock } from '@/lib/db/client';
 import { groupAliases, groups, studentAliases, students } from '@/lib/db/schema';
-import { withIdentityLock } from '@/lib/db/tx';
 import { displayText, normalizeGroup, ukCollator } from '@/lib/domain/normalize';
 import { recomputeDisplayNames } from '@/lib/services/displayNames';
 import { mergeStudents } from '@/lib/services/merge';
@@ -10,13 +9,11 @@ export type GroupRef = { id: string; name: string };
 
 export type GroupWithCount = GroupRef & {
   studentCount: number;
-  /** Former names: as typed, or the normalized key when that is unknown. */
   formerNames: string[];
 };
 
 export type GroupErrorCode = 'groups.errors.sameGroup' | 'stale';
 
-/** A refused Group Merge or rename. `code` is the dictionary key of the message to show. */
 export class GroupError extends Error {
   readonly code: GroupErrorCode;
 
@@ -29,10 +26,6 @@ export class GroupError extends Error {
 
 export type RenameGroupResult = { ok: true } | { ok: false; code: 'empty' | 'conflict'; conflictGroup?: GroupRef };
 
-/**
- * Every Group with its number of Students, 0 included (Requirement 11.9), and its former names,
- * in Ukrainian order.
- */
 export async function listGroupsWithCounts(): Promise<GroupWithCount[]> {
   const [groupRows, aliasRows] = await Promise.all([
     db
@@ -73,12 +66,6 @@ async function loadGroup(tx: Tx, groupId: string) {
   return group;
 }
 
-/**
- * Renames a Group (Requirements 11.4–11.5, 9.2). The previous name becomes an Alias of the Group
- * unless only its spelling changes and the normalized name stays the same. A name that belongs to
- * another Group, as its name or an Alias, is refused as a `conflict` with that Group, so the
- * Teacher can merge into it instead. Must run under the identity lock.
- */
 export async function renameGroup(tx: Tx, groupId: string, newName: string): Promise<RenameGroupResult> {
   const display = displayText(newName);
   const key = normalizeGroup(display);
@@ -105,7 +92,6 @@ export async function renameGroup(tx: Tx, groupId: string, newName: string): Pro
   if (alias !== undefined && alias.groupId !== groupId) {
     return { ok: false, code: 'conflict', conflictGroup: { id: alias.groupId, name: alias.groupName } };
   }
-  // Renaming back to a former name: that name is the Group's own again, not an Alias (9.7).
   if (alias !== undefined) await tx.delete(groupAliases).where(eq(groupAliases.normalizedName, key));
 
   await tx.insert(groupAliases).values({
@@ -128,11 +114,6 @@ async function loadGroupRefs(source: string, target: string): Promise<{ source: 
   return { source: sourceRef, target: targetRef };
 }
 
-/**
- * The numbers for the Group Merge confirmation (Requirement 11.8): both Groups, how many Students
- * move, and how many of them are merged automatically because their identity in the target Group
- * is a Student's own key or a Student Alias there. Read-only; it does not take the identity lock.
- */
 export async function previewGroupMerge(
   sourceGroupId: string,
   targetGroupId: string,
@@ -154,7 +135,6 @@ export async function previewGroupMerge(
 
   const owned = new Set(ownKeys.map((row) => row.normalizedName));
   const aliasOwners = new Map(aliasRows.map((row) => [row.normalizedName, row.studentId]));
-  // A Student that owns the Alias itself is moved, not merged.
   const studentsAutoMerged = movedStudents.filter((student) => {
     const aliasOwner = aliasOwners.get(student.normalizedName);
     return owned.has(student.normalizedName) || (aliasOwner !== undefined && aliasOwner !== student.id);
@@ -162,7 +142,6 @@ export async function previewGroupMerge(
   return { source, target, studentsMoved: movedStudents.length, studentsAutoMerged };
 }
 
-/** The Student who owns the identity (group, key): by own key first, then by a Student Alias. */
 async function findOwner(tx: Tx, groupId: string, key: string): Promise<string | undefined> {
   const [own] = await tx
     .select({ id: students.id })
@@ -177,21 +156,12 @@ async function findOwner(tx: Tx, groupId: string, key: string): Promise<string |
   return alias?.studentId;
 }
 
-/**
- * Merges the source Group into the target Group (Requirements 11.6–11.7, 9.3). Students move to
- * the target; a Student whose identity in the target already has an owner is merged into that
- * owner. The source's Student Aliases follow unless their key is already taken in the target
- * (the target wins), its Group Aliases move, its own name becomes an Alias of the target, and the
- * source Group is removed. The displayed full names of the moved Students and of the owners are
- * recomputed. Must run under the identity lock.
- */
 export async function mergeGroups(tx: Tx, sourceGroupId: string, targetGroupId: string): Promise<void> {
   if (sourceGroupId === targetGroupId) throw new GroupError('groups.errors.sameGroup');
 
   const source = await loadGroup(tx, sourceGroupId);
   await loadGroup(tx, targetGroupId);
 
-  // 1. Students: merge into the owner of the same identity in the target, or move.
   const movedStudents = await tx
     .select({ id: students.id, normalizedName: students.normalizedName })
     .from(students)
@@ -206,7 +176,6 @@ export async function mergeGroups(tx: Tx, sourceGroupId: string, targetGroupId: 
       continue;
     }
     if (owner === student.id) {
-      // The Student already owns this identity through an Alias; it becomes the own key (9.7).
       await tx
         .delete(studentAliases)
         .where(and(eq(studentAliases.groupId, targetGroupId), eq(studentAliases.normalizedName, student.normalizedName)));
@@ -214,7 +183,6 @@ export async function mergeGroups(tx: Tx, sourceGroupId: string, targetGroupId: 
     await tx.update(students).set({ groupId: targetGroupId }).where(eq(students.id, student.id));
   }
 
-  // 2. Student Aliases of the source: the target wins where the key is already taken there.
   await tx.delete(studentAliases).where(
     and(
       eq(studentAliases.groupId, sourceGroupId),
@@ -229,7 +197,6 @@ export async function mergeGroups(tx: Tx, sourceGroupId: string, targetGroupId: 
   );
   await tx.update(studentAliases).set({ groupId: targetGroupId }).where(eq(studentAliases.groupId, sourceGroupId));
 
-  // 3. Group Aliases keep their display_name; the source's own name becomes one.
   await tx.update(groupAliases).set({ groupId: targetGroupId }).where(eq(groupAliases.groupId, sourceGroupId));
   await tx.insert(groupAliases).values({
     normalizedName: source.normalizedName,
@@ -237,21 +204,15 @@ export async function mergeGroups(tx: Tx, sourceGroupId: string, targetGroupId: 
     displayName: source.name,
   });
 
-  // The moved Submissions' Group keys now resolve to the target, so they can supply the displayed
-  // full names of the moved Students and of the owners they were merged into. Merged Students no
-  // longer exist and are skipped.
   await recomputeDisplayNames(tx, recomputed);
 
-  // 4. No Students or Alias rows refer to the source any more.
   await tx.delete(groups).where(eq(groups.id, sourceGroupId));
 }
 
-/** Renames a Group under the identity lock. */
 export async function renameGroupLocked(groupId: string, newName: string): Promise<RenameGroupResult> {
   return withIdentityLock((tx) => renameGroup(tx, groupId, newName));
 }
 
-/** Merges the source Group into the target Group under the identity lock. */
 export async function mergeGroupsLocked(sourceGroupId: string, targetGroupId: string): Promise<void> {
   await withIdentityLock((tx) => mergeGroups(tx, sourceGroupId, targetGroupId));
 }
