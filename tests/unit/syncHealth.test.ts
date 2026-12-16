@@ -6,6 +6,11 @@ const MINUTE = 60_000;
 const ago = (ms: number) => new Date(NOW.getTime() - ms);
 
 describe('syncHealthState', () => {
+  it('keeps a recent sync healthy when the server clock is slightly ahead', () => {
+    const serverTime = new Date(NOW.getTime() + MINUTE);
+    expect(syncHealthState(serverTime, NOW)).toEqual({ kind: 'ok' });
+  });
+
   it('is never without a recorded Sync', () => {
     expect(syncHealthState(null, NOW)).toEqual({ kind: 'never' });
   });
