@@ -11,6 +11,7 @@ describe('parseFormLink: editor links', () => {
   });
 
   it.each([
+    ['a responder URL inside a query', `${EDITOR}?next=https://forms.gle/example`],
     ['the plain editor link', `https://docs.google.com/forms/d/${ID}/edit`],
     ['an account segment /u/0/', `https://docs.google.com/forms/u/0/d/${ID}/edit`],
     ['an account segment /u/12/', `https://docs.google.com/forms/u/12/d/${ID}/edit`],
@@ -40,6 +41,7 @@ describe('parseFormLink: editor links', () => {
 
 describe('parseFormLink: responder links', () => {
   it.each([
+    ['a trailing slash after viewform', `https://docs.google.com/forms/d/${ID}/viewform/`],
     ['a /viewform link', `https://docs.google.com/forms/d/e/${ID}/viewform`],
     ['a /viewform link with a query', `https://docs.google.com/forms/d/e/${ID}/viewform?usp=sf_link`],
     ['a /viewform link with a fragment', `https://docs.google.com/forms/d/${ID}/viewform#top`],
