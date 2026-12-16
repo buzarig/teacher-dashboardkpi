@@ -78,6 +78,11 @@ describe('formatRelativeSince', () => {
 });
 
 describe('kyivDateStamp', () => {
+  it('changes the year at midnight in Kyiv', () => {
+    expect(kyivDateStamp(new Date('2026-12-31T21:59:59Z'))).toBe('2026-12-31');
+    expect(kyivDateStamp(new Date('2026-12-31T22:00:00Z'))).toBe('2027-01-01');
+  });
+
   it('uses the Kyiv calendar date when UTC is still on the previous day', () => {
     expect(kyivDateStamp(new Date('2026-12-01T22:30:00Z'))).toBe('2026-12-02');
   });
