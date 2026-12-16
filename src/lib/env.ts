@@ -1,13 +1,5 @@
-import { z } from 'zod';
-
-const optionalString = z.string().optional();
-
-function read(name: string): string | undefined {
-  return optionalString.parse(process.env[name]);
-}
-
 export function getDatabaseUrl(): string {
-  const value = read('DATABASE_URL');
+  const value = process.env.DATABASE_URL;
   if (!value) {
     throw new Error('DATABASE_URL is not set');
   }
@@ -15,11 +7,11 @@ export function getDatabaseUrl(): string {
 }
 
 export function getAdminPassword(): string {
-  return read('ADMIN_PASSWORD') ?? '';
+  return process.env.ADMIN_PASSWORD ?? '';
 }
 
 export function getSyncSecret(): string {
-  return read('SYNC_SECRET') ?? '';
+  return process.env.SYNC_SECRET ?? '';
 }
 
 export function isSyncSecretStrong(): boolean {
