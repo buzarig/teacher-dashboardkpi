@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { StudentAvatar } from '@/components/student-avatar';
 import Link from 'next/link';
 import type { SortingState } from '@tanstack/react-table';
 import {
@@ -59,9 +60,11 @@ export function StudentCards({ students, sorting, stagger }: StudentCardsProps) 
       {sorted.map((student, index) => (
         <li
           key={student.id}
+          data-item-key={student.id}
           {...stagger.itemProps(index)}
-          className="relative flex flex-col gap-1 rounded-lg border bg-card p-4 transition-colors hover:bg-accent has-[a:focus-visible]:outline-2 has-[a:focus-visible]:-outline-offset-2 has-[a:focus-visible]:outline-ring"
+          className="relative flex flex-col gap-1 rounded-lg border bg-card p-4 pl-16 transition-colors hover:bg-accent has-[a:focus-visible]:outline-2 has-[a:focus-visible]:-outline-offset-2 has-[a:focus-visible]:outline-ring"
         >
+          <div className="absolute top-4 left-4"><StudentAvatar name={student.fullName} /></div>
           {/* The link covers the whole card, so the card is one target named by the full name. */}
           <Link
             href={`/students/${student.id}`}

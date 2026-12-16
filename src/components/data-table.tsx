@@ -146,7 +146,8 @@ export function DataTable<TData extends RowData>({
           const href = getRowHref(row.original);
           return (
             <TableRow
-              key={row.id}
+              key={href}
+              data-item-key={href}
               {...stagger?.itemProps(index)}
               tabIndex={0}
               onClick={(event) => onRowClick(event, href)}

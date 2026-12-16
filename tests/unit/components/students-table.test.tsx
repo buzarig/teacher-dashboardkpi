@@ -82,6 +82,17 @@ async function chooseGroup(user: ReturnType<typeof userEvent.setup>, name: strin
 }
 
 describe('StudentsTable', () => {
+  it('clears the group filter when navigating back to the directory on the same page', () => {
+    search.params.set('group', IT21.id);
+    const props = { students: STUDENTS, groups: [IT21, KN31, EMPTY] };
+    const view = render(<StudentsTable {...props} />);
+    expect(names()).toHaveLength(4);
+    search.params = new URLSearchParams();
+    view.rerender(<StudentsTable {...props} />);
+    expect(names()).toHaveLength(STUDENTS.length);
+    expect(screen.getByRole('combobox', { name: uk.students.groupLabel }).textContent).toBe(uk.students.allGroups);
+  });
+
   it('shows every Student in Ukrainian alphabetical order by default', () => {
     renderTable();
     expect(names()).toEqual([

@@ -4,7 +4,8 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { createColumnHelper, type SortingState } from '@tanstack/react-table';
-import { SearchIcon, SearchXIcon, UsersIcon } from 'lucide-react';
+import { StudentAvatar } from '@/components/student-avatar';
+import { DownloadIcon, ChevronRightIcon, SearchIcon, SearchXIcon, UsersIcon } from 'lucide-react';
 import { DataTable, type DataTableFeatures } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
 import { StudentCards } from '@/components/student-cards';
@@ -16,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { filterStudents, type StudentListRow } from '@/lib/domain/studentList';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { useBreakpoint } from '@/lib/hooks/use-breakpoint';
+import { useListMotion } from '@/lib/hooks/use-list-motion';
 import { useEntranceStagger } from '@/lib/hooks/use-entrance-stagger';
 import { uk } from '@/messages/uk';
 
@@ -30,51 +32,62 @@ const DEFAULT_SORTING: SortingState = [{ id: 'fullName', desc: false }];
 
 const helper = createColumnHelper<DataTableFeatures, StudentListRow>();
 
-const columns = helper.columns([
-  helper.accessor('fullName', {
-    header: uk.students.columns.fullName,
-    sortFn: 'ukText',
-    cell: ({ row }) => {
-      const student = row.original;
-      // Names wrap instead of being cut, breaking inside a word only when it alone is too wide.
-      return (
-        <div className="flex flex-col gap-0.5 whitespace-normal">
-          <Link
-            href={`/students/${student.id}`}
-            className="rounded-sm font-medium wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {student.fullName}
-          </Link>
-        </div>
-      );
-    },
-  }),
-  helper.accessor('groupName', {
-    header: uk.students.columns.group,
-    sortFn: 'groupThenName',
-  }),
-  helper.accessor('submissionCount', {
-    header: uk.students.columns.submissions,
-    enableSorting: false,
-    cell: (info) => <span className="tabular-nums">{formatNumber(info.getValue())}</span>,
-  }),
-  // No Submission → undefined, so such Students stay last in both directions.
-  helper.accessor((row) => row.latestSubmittedAt ?? undefined, {
-    id: 'latestSubmittedAt',
-    header: uk.students.columns.latestSubmission,
-    sortFn: 'timestamp',
-    sortUndefined: 'last',
-    cell: (info) => {
-      const value = info.getValue();
-      if (value === undefined) return <span className="text-muted-foreground">—</span>;
-      return (
-        <time dateTime={value.toISOString()} className="tabular-nums">
-          {formatDateTime(value)}
-        </time>
-      );
-    },
-  }),
-]);
+function studentColumns(groups: StudentsTableProps['groups']) {
+  const colors = new Map(groups.map(({ id }, i) => [id, i % 3]));
+  return helper.columns([
+    helper.accessor('fullName', {
+      header: uk.students.columns.fullName,
+      sortFn: 'ukText',
+      cell: ({ row }) => {
+        const student = row.original;
+        // Names wrap instead of being cut, breaking inside a word only when it alone is too wide.
+        return (
+          <div className="flex items-center gap-3 whitespace-normal">
+            <StudentAvatar name={student.fullName} />
+            <Link
+              href={`/students/${student.id}`}
+              className="rounded-sm font-medium wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              {student.fullName}
+            </Link>
+          </div>
+        );
+      },
+    }),
+    helper.accessor('groupName', {
+      header: uk.students.columns.group,
+      sortFn: 'groupThenName',
+      cell: info => (
+        <span className="group-tag" data-paper={colors.get(info.row.original.groupId)}>{info.getValue()}</span>
+      ),
+    }),
+    helper.accessor('submissionCount', {
+      header: uk.students.columns.submissions,
+      enableSorting: false,
+      cell: (info) => <span className="font-semibold tabular-nums">{formatNumber(info.getValue())}</span>,
+    }),
+    // No Submission → undefined, so such Students stay last in both directions.
+    helper.accessor((row) => row.latestSubmittedAt ?? undefined, {
+      id: 'latestSubmittedAt',
+      header: uk.students.columns.latestSubmission,
+      sortFn: 'timestamp',
+      sortUndefined: 'last',
+      cell: (info) => {
+        const value = info.getValue();
+        return (
+          <span className="flex items-center justify-between gap-2 text-muted-foreground">
+            {value === undefined ? '—' : (
+              <time dateTime={value.toISOString()} className="tabular-nums">
+                {formatDateTime(value)}
+              </time>
+            )}
+            <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0 opacity-60" />
+          </span>
+        );
+      },
+    }),
+  ]);
+}
 
 const getRowHref = (row: StudentListRow) => `/students/${row.id}`;
 
@@ -90,6 +103,7 @@ type StudentsTableProps = {
  */
 export function StudentsTable({ students, groups }: StudentsTableProps) {
   const router = useRouter();
+  const columns = useMemo(() => studentColumns(groups), [groups]);
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const searchId = useId();
@@ -97,9 +111,24 @@ export function StudentsTable({ students, groups }: StudentsTableProps) {
 
   const [q, setQ] = useState(() => searchParams.get('q') ?? '');
   const [group, setGroup] = useState(() => searchParams.get('group') ?? '');
+  // A route change can keep this component mounted. Ignore echoes of our own
+  // debounced updates so that an older response cannot overwrite a later keystroke.
+  const queryString = searchParams.toString();
+  const [lastUrl, setLastUrl] = useState(queryString);
+  const [sent, setSent] = useState<string | null>(null);
+  if (queryString !== lastUrl) {
+    setLastUrl(queryString);
+    if (sent !== queryString) {
+      setQ(searchParams.get('q') ?? '');
+      setGroup(searchParams.get('group') ?? '');
+    }
+    setSent(null);
+  }
   const [sorting, setSorting] = useState<SortingState>(DEFAULT_SORTING);
   const breakpoint = useBreakpoint();
-  const stagger = useEntranceStagger(JSON.stringify([q, group, sorting]));
+  const order = JSON.stringify([q, group, sorting]);
+  const stagger = useEntranceStagger(order);
+  const directory = useListMotion(order);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
@@ -119,6 +148,7 @@ export function StudentsTable({ students, groups }: StudentsTableProps) {
       if (next.q) params.set('q', next.q);
       if (next.group) params.set('group', next.group);
       const query = params.toString();
+      setSent(query);
       router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
     }, URL_UPDATE_DELAY_MS);
   }
@@ -128,13 +158,25 @@ export function StudentsTable({ students, groups }: StudentsTableProps) {
     [students, q, group],
   );
 
+  const exportButton = (
+    <Button asChild className="sm:ml-auto max-sm:size-11">
+      <a href="/api/export" download title={uk.students.export}>
+        <DownloadIcon aria-hidden="true" />
+        <span className="max-sm:sr-only">{uk.students.export}</span>
+      </a>
+    </Button>
+  );
+
   if (students.length === 0) {
     return (
-      <EmptyState
-        icon={UsersIcon}
-        text={uk.students.empty.noStudents}
-        link={{ href: '/forms', label: uk.students.empty.connectForm }}
-      />
+      <div className="flex flex-col gap-4">
+        {exportButton}
+        <EmptyState
+          icon={UsersIcon}
+          text={uk.students.empty.noStudents}
+          link={{ href: '/forms', label: uk.students.empty.connectForm }}
+        />
+      </div>
     );
   }
 
@@ -143,13 +185,13 @@ export function StudentsTable({ students, groups }: StudentsTableProps) {
   const showCards = breakpoint === null || breakpoint === 'narrow';
 
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={directory} className="directory">
       {/* On narrow screens the filter bar sticks below the top bar while the cards scroll. */}
       <div
         data-sticky-filter
-        className="flex flex-wrap items-end gap-3 max-sm:sticky max-sm:top-14 max-sm:z-30 max-sm:-mx-4 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2 max-sm:border-b max-sm:bg-background max-sm:px-4 max-sm:py-2"
+        className="toolbar flex flex-wrap items-center gap-3 max-sm:sticky max-sm:top-14 max-sm:z-30 max-sm:-mx-4 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2 max-sm:border-b max-sm:bg-background max-sm:px-4 max-sm:py-2"
       >
-        <div className="relative w-full max-w-sm max-sm:col-span-2 max-sm:max-w-none">
+        <div className="relative min-w-0 sm:flex-1 sm:max-w-md max-sm:col-span-2 max-sm:max-w-none">
           <Label htmlFor={searchId} className="sr-only">
             {uk.students.searchLabel}
           </Label>
@@ -167,14 +209,14 @@ export function StudentsTable({ students, groups }: StudentsTableProps) {
           />
         </div>
         <div className="flex min-w-0 flex-col gap-2">
-          <Label htmlFor={groupId} className="max-sm:sr-only">
+          <Label htmlFor={groupId} className="sr-only">
             {uk.students.groupLabel}
           </Label>
           <Select
             value={group || ALL_GROUPS}
             onValueChange={(value) => update({ q, group: value === ALL_GROUPS ? '' : value })}
           >
-            <SelectTrigger id={groupId} className="w-56 max-w-full max-sm:w-full">
+            <SelectTrigger id={groupId} className="w-44 max-w-full max-sm:w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -187,11 +229,12 @@ export function StudentsTable({ students, groups }: StudentsTableProps) {
             </SelectContent>
           </Select>
         </div>
+        {exportButton}
         {breakpoint !== 'medium' && breakpoint !== 'wide' ? (
-          <StudentSortSelect sorting={sorting} onSortingChange={setSorting} className="sm:hidden" />
+          <StudentSortSelect sorting={sorting} onSortingChange={setSorting} className="col-start-2 col-end-4 sm:hidden" />
         ) : null}
       </div>
-      <p aria-live="polite" className="text-sm text-muted-foreground tabular-nums">
+      <p aria-live="polite" className={q || group ? "px-5 pb-3 text-sm text-muted-foreground tabular-nums" : "sr-only"}>
         {uk.students.count(filtered.length, formatNumber(filtered.length))}
       </p>
       {filtered.length === 0 ? (

@@ -57,7 +57,7 @@ export function TeacherNoteEditor({ studentId, body: initial }: TeacherNoteEdito
   const saved = savedBody !== null && savedBody === body;
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+    <section aria-labelledby={headingId} className="panel flex flex-col gap-4">
       <h2 id={headingId} className="flex items-center gap-2 text-lg leading-tight font-semibold">
         <NotebookPenIcon aria-hidden="true" className="size-4" />
         <Label htmlFor={fieldId} className="text-lg leading-tight font-semibold">
@@ -71,7 +71,7 @@ export function TeacherNoteEditor({ studentId, body: initial }: TeacherNoteEdito
           onChange={(event) => setBody(event.target.value)}
           aria-invalid={error !== null ? true : undefined}
           aria-describedby={errorId}
-          className="min-h-24 max-w-[75ch] wrap-anywhere"
+          className="min-h-24 wrap-anywhere"
         />
         <div id={errorId} aria-live="polite" className="text-sm text-destructive">
           {error !== null ? <p>{uk.errors[error]}</p> : null}

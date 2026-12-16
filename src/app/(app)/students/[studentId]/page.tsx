@@ -1,3 +1,4 @@
+import { StudentAvatar } from '@/components/student-avatar';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ChevronLeftIcon, FileTextIcon } from 'lucide-react';
@@ -34,8 +35,9 @@ export default async function DossierPage({ params }: { params: Promise<{ studen
           <ChevronLeftIcon aria-hidden="true" className="size-4" />
           {uk.dossier.back}
         </Link>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex min-w-0 flex-col gap-2">
+        <div className="profile flex flex-wrap items-center gap-4">
+          <StudentAvatar name={student.fullName} />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
             <h1 className="text-2xl leading-tight font-semibold tracking-tight text-pretty wrap-anywhere lg:text-3xl">{student.fullName}</h1>
             <p className="flex flex-wrap gap-x-2 gap-y-1 text-sm wrap-anywhere text-muted-foreground">
               <span>{uk.dossier.group(groupName)}</span>
