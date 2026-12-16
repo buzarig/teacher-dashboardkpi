@@ -3,7 +3,7 @@ export type FormLinkResult =
   | { ok: false; code: 'responderLink' | 'notFormLink' };
 
 const RESPONDER = /forms\.gle\/|\/forms\/d\/e\/|\/viewform(?:[?#]|$)/;
-const EDITOR_PATH = /^\/forms(?:\/u\/\d+)?\/d\/([A-Za-z0-9_-]{20,})(?:\/[^/]*)?\/?$/;
+const EDITOR_PATH = /^\/forms(?:\/u\/\d+)?\/d\/([A-Za-z0-9_-]{20,100})(?:\/[^/]*)?\/?$/;
 const HAS_SCHEME = /^[a-z][a-z\d+.-]*:\/\//i;
 
 export function parseFormLink(input: string): FormLinkResult {

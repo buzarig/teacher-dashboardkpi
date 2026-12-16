@@ -5,6 +5,11 @@ const ID = '1FAIpQLSf_abcDEF-123456789xyz';
 const EDITOR = `https://docs.google.com/forms/d/${ID}/edit`;
 
 describe('parseFormLink: editor links', () => {
+  it('accepts the longest ID supported by sync', () => {
+    const formId = 'a'.repeat(100);
+    expect(parseFormLink(EDITOR.replace(ID, formId))).toMatchObject({ ok: true, formId });
+  });
+
   it.each([
     ['the plain editor link', `https://docs.google.com/forms/d/${ID}/edit`],
     ['an account segment /u/0/', `https://docs.google.com/forms/u/0/d/${ID}/edit`],
@@ -59,6 +64,7 @@ describe('parseFormLink: not a Form link', () => {
     ['a Google Sheets link', `https://docs.google.com/spreadsheets/d/${ID}/edit`],
     ['the Forms home page', 'https://docs.google.com/forms/'],
     ['an ID shorter than 20 characters', 'https://docs.google.com/forms/d/abc123/edit'],
+    ['an ID longer than 100 characters', EDITOR.replace(ID, 'a'.repeat(101))],
     ['an ID of 19 characters', `https://docs.google.com/forms/d/${'a'.repeat(19)}/edit`],
     ['an ID with forbidden characters', `https://docs.google.com/forms/d/${ID}.x/edit`],
     ['extra path segments', `https://docs.google.com/forms/d/${ID}/edit/more`],
