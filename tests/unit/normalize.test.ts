@@ -153,6 +153,11 @@ describe('answerText / answerDisplay', () => {
 });
 
 describe('dedupeTitles', () => {
+  it('reserves consecutive suffixes even when a numbered title repeats', () => {
+    const titles = ['Бал', 'Бал', 'Бал (2)', 'Бал (3)', 'Бал (2)'];
+    expect(dedupeTitles(titles)).toEqual(['Бал', 'Бал (4)', 'Бал (2)', 'Бал (3)', 'Бал (2) (2)']);
+  });
+
   it('adds suffixes in order', () => {
     expect(dedupeTitles(['Коментар', 'ПІБ', 'Коментар', 'Коментар'])).toEqual([
       'Коментар',
