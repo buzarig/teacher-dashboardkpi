@@ -8,6 +8,12 @@ const sub = (iso: string, titles: string[]) => ({
 });
 
 describe('titlesInFirstAppearanceOrder', () => {
+  it('keeps submission order when timestamps match', () => {
+    const time = '2026-11-01T10:00:00Z';
+    const submissions = [sub(time, ['Група', 'Бал']), sub(time, ['Бал', 'Автор'])];
+    expect(titlesInFirstAppearanceOrder(submissions)).toEqual(['Група', 'Бал', 'Автор']);
+  });
+
   it('orders by submission time, then by array index, given out of order', () => {
     const subs = [
       sub('2026-11-03T10:00:00Z', ['ПІБ', 'Оцінка', 'Коментар']),
