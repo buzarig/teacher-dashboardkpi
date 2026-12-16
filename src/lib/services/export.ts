@@ -202,7 +202,10 @@ export async function writeWorkbook(model: WorkbookModel): Promise<Buffer> {
     };
 
     sheet.header.forEach((title, index) => {
-      const maxLen = Math.max(cellLength(title), ...sheet.rows.map((row) => cellLength(row[index] ?? null)));
+      let maxLen = cellLength(title);
+      for (const row of sheet.rows) {
+        maxLen = Math.max(maxLen, cellLength(row[index] ?? null));
+      }
       worksheet.getColumn(index + 1).width =
         index === 0
           ? Math.min(FULL_NAME_MAX_WIDTH, Math.max(MIN_WIDTH, maxLen + FULL_NAME_PADDING))
